@@ -1,816 +1,1182 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>弾き語りレパートリー管理</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Noto Sans JP -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-  <!-- Font Awesome (アイコン用) -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>弾き語りレパートリー管理</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Font Awesome (アイコン用) -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
 
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans JP"', 'sans-serif'],
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Noto Sans JP"', "sans-serif"],
+            },
+            colors: {
+              brand: {
+                50: "#fdf8f6",
+                100: "#f2e8e5",
+                200: "#eaddd7",
+                300: "#e0cec7",
+                400: "#d2bab0",
+                500: "#bfa094",
+                600: "#a18072",
+                700: "#846358",
+                800: "#5c433b",
+                900: "#43302b",
+              },
+            },
           },
-          colors: {
-            brand: {
-              50: '#fdf8f6',
-              100: '#f2e8e5',
-              200: '#eaddd7',
-              300: '#e0cec7',
-              400: '#d2bab0',
-              500: '#bfa094',
-              600: '#a18072',
-              700: '#846358',
-              800: '#5c433b',
-              900: '#43302b',
-            }
-          }
+        },
+      };
+    </script>
+
+    <style>
+      /* 基本スタイルとスマホ向け調整 */
+      body {
+        background-color: #faf9f6;
+        color: #292524;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* カスタムスクロールバー */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #d6d3d1;
+        border-radius: 3px;
+      }
+
+      /* 印刷・PDF出力専用スタイル */
+      @media print {
+        @page {
+          size: A4 portrait;
+          margin: 12mm 10mm;
+        }
+        body {
+          background-color: #ffffff !important;
+          color: #000000 !important;
+          font-size: 10pt;
+        }
+        /* 画面用UIをすべて非表示 */
+        .no-print {
+          display: none !important;
+        }
+        /* 印刷用エリアのみ表示 */
+        #printArea {
+          display: block !important;
+          width: 100% !important;
+        }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          page-break-inside: auto;
+        }
+        tr {
+          page-break-inside: avoid;
+          page-break-after: auto;
+        }
+        th,
+        td {
+          border: 1px solid #a8a29e !important;
+          padding: 6px 8px;
+          text-align: left;
+        }
+        th {
+          background-color: #f5f5f4 !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
         }
       }
-    }
-  </script>
+    </style>
+  </head>
+  <body class="min-h-screen pb-24">
+    <!-- ==================== 画面表示用メインコンテナ (印刷時は非表示) ==================== -->
+    <div id="appContainer" class="no-print max-w-2xl mx-auto">
+      <!-- ヘッダー -->
+      <header
+        class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200 px-4 py-3 shadow-sm"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div
+              class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-sm"
+            >
+              <i class="fa-solid fa-guitar text-lg"></i>
+            </div>
+            <div>
+              <h1
+                class="text-base sm:text-lg font-bold text-stone-800 leading-tight"
+              >
+                弾き語りレパートリー
+              </h1>
+              <p
+                id="unsavedIndicator"
+                class="text-[11px] text-stone-400 flex items-center gap-1"
+              >
+                <span
+                  class="w-2 h-2 rounded-full bg-emerald-500 inline-block"
+                ></span>
+                保存済み
+              </p>
+            </div>
+          </div>
 
-  <style>
-    /* 基本スタイルとスマホ向け調整 */
-    body {
-      background-color: #faf9f6;
-      color: #292524;
-      -webkit-tap-highlight-color: transparent;
-    }
+          <!-- ファイル操作ボタン群 -->
+          <div class="flex items-center gap-1.5">
+            <button
+              id="loadBtn"
+              type="button"
+              class="bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-700 text-xs font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5 border border-stone-200"
+            >
+              <i class="fa-solid fa-folder-open text-amber-700"></i>
+              <span>読込</span>
+            </button>
+            <input
+              type="file"
+              id="fileInput"
+              accept=".json,application/json"
+              class="hidden"
+            />
 
-    /* カスタムスクロールバー */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #d6d3d1;
-      border-radius: 3px;
-    }
+            <!-- 保存先フォルダ設定（対応ブラウザのみ表示） -->
+            <button
+              id="folderBtn"
+              type="button"
+              title="保存先フォルダを選ぶ"
+              aria-label="保存先フォルダを選ぶ"
+              class="hidden bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-700 text-xs px-2.5 py-2 rounded-xl transition border border-stone-200"
+            >
+              <i class="fa-solid fa-folder-tree text-amber-700"></i>
+            </button>
 
-    /* 印刷・PDF出力専用スタイル */
-    @media print {
-      @page {
-        size: A4 portrait;
-        margin: 12mm 10mm;
-      }
-      body {
-        background-color: #ffffff !important;
-        color: #000000 !important;
-        font-size: 10pt;
-      }
-      /* 画面用UIをすべて非表示 */
-      .no-print {
-        display: none !important;
-      }
-      /* 印刷用エリアのみ表示 */
-      #printArea {
-        display: block !important;
-        width: 100% !important;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        page-break-inside: auto;
-      }
-      tr {
-        page-break-inside: avoid;
-        page-break-after: auto;
-      }
-      th, td {
-        border: 1px solid #a8a29e !important;
-        padding: 6px 8px;
-        text-align: left;
-      }
-      th {
-        background-color: #f5f5f4 !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-    }
-  </style>
-</head>
-<body class="min-h-screen pb-24">
+            <button
+              id="exportBtn"
+              type="button"
+              class="bg-stone-800 hover:bg-stone-700 active:bg-stone-900 text-white text-xs font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm"
+            >
+              <i class="fa-solid fa-download"></i>
+              <span>ファイル保存</span>
+            </button>
+          </div>
+        </div>
+      </header>
 
-  <!-- ==================== 画面表示用メインコンテナ (印刷時は非表示) ==================== -->
-  <div id="appContainer" class="no-print max-w-2xl mx-auto">
+      <!-- 検索・絞り込みパネル -->
+      <section class="p-4 space-y-3 bg-white border-b border-stone-200">
+        <!-- キーワード検索 -->
+        <div class="relative">
+          <i
+            class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm"
+          ></i>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="曲名・アーティスト名で検索..."
+            class="w-full pl-9 pr-9 py-2.5 bg-stone-100 border border-transparent focus:border-amber-500 focus:bg-white rounded-xl text-sm outline-none transition"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-1"
+          >
+            <i class="fa-solid fa-circle-xmark"></i>
+          </button>
+        </div>
 
-    <!-- ヘッダー -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200 px-4 py-3 shadow-sm">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <div class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-sm">
-            <i class="fa-solid fa-guitar text-lg"></i>
+        <!-- フィルター行 -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <!-- アーティスト絞り込み -->
+          <div class="col-span-2 sm:col-span-1">
+            <select
+              id="artistFilter"
+              class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium text-stone-700 outline-none focus:border-amber-500"
+            >
+              <option value="">すべてのアーティスト</option>
+            </select>
+          </div>
+
+          <!-- 楽器絞り込み -->
+          <div>
+            <select
+              id="instrumentFilter"
+              class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium text-stone-700 outline-none focus:border-amber-500"
+            >
+              <option value="">楽器: すべて</option>
+              <option value="guitar">🎸 ギター</option>
+              <option value="piano">🎹 ピアノ</option>
+              <option value="both">🎸🎹 両方</option>
+            </select>
+          </div>
+
+          <!-- 進捗ステータス絞り込み -->
+          <div>
+            <select
+              id="statusFilter"
+              class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium text-stone-700 outline-none focus:border-amber-500"
+            >
+              <option value="">進捗: すべて</option>
+              <option value="unrecorded">未録画のみ</option>
+              <option value="recorded">録画済み</option>
+              <option value="edited">動画編集済み</option>
+              <option value="published">公開済み</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 一括選択・件数表示バー -->
+        <div
+          class="flex items-center justify-between pt-1 text-xs text-stone-500"
+        >
+          <div class="flex items-center gap-3">
+            <button
+              id="toggleSelectAllBtn"
+              type="button"
+              class="text-amber-700 font-medium hover:underline flex items-center gap-1 py-1"
+            >
+              <i class="fa-regular fa-square-check"></i>
+              <span id="toggleSelectAllText">表示中をすべて選択</span>
+            </button>
+            <span
+              id="selectedCountBadge"
+              class="hidden bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full"
+            >
+              0曲選択中
+            </span>
           </div>
           <div>
-            <h1 class="text-base sm:text-lg font-bold text-stone-800 leading-tight">弾き語りレパートリー</h1>
-            <p id="unsavedIndicator" class="text-[11px] text-stone-400 flex items-center gap-1">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> 保存済み
+            表示:
+            <span id="filteredCount" class="font-bold text-stone-800">0</span> /
+            <span id="totalCount">0</span>曲
+          </div>
+        </div>
+      </section>
+
+      <!-- 曲リスト表示エリア -->
+      <main id="songList" class="p-4 space-y-3">
+        <!-- JavaScriptでカードを生成 -->
+      </main>
+
+      <!-- データ0件時の空状態メッセージ -->
+      <div id="emptyState" class="hidden px-6 py-16 text-center">
+        <div
+          class="w-16 h-16 bg-stone-100 text-stone-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl"
+        >
+          <i class="fa-solid fa-music"></i>
+        </div>
+        <p class="text-stone-600 font-medium mb-1">該当する曲がありません</p>
+        <p class="text-xs text-stone-400 mb-5">
+          検索条件を変更するか、右下の「＋ 曲を追加」から登録してください。
+        </p>
+        <button
+          id="resetFiltersBtn"
+          type="button"
+          class="text-xs bg-stone-200 hover:bg-stone-300 text-stone-700 font-medium px-4 py-2 rounded-xl transition"
+        >
+          絞り込みをリセット
+        </button>
+      </div>
+
+      <!-- フッター補助メニュー（全データ削除など） -->
+      <footer class="px-4 py-6 text-center text-xs text-stone-400 space-y-2">
+        <p>
+          ※
+          データはブラウザにも自動保存されますが、機種変更や消去に備え「ファイル保存」でバックアップをおすすめします。
+        </p>
+        <p id="folderStatus" class="text-stone-500"></p>
+        <button
+          id="pickOtherFileBtn"
+          type="button"
+          class="text-stone-500 hover:text-amber-700 underline py-1"
+        >
+          別のJSONファイルを選んで読み込む
+        </button>
+        <br />
+        <button
+          id="clearAllDataBtn"
+          type="button"
+          class="text-stone-400 hover:text-red-600 underline py-1"
+        >
+          すべてのデータを初期化する
+        </button>
+      </footer>
+
+      <!-- 画面下部固定アクションバー -->
+      <div
+        class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-stone-200 px-4 py-3 shadow-lg"
+      >
+        <div class="max-w-2xl mx-auto flex items-center gap-3">
+          <!-- PDF印刷ボタン -->
+          <button
+            id="openPdfModalBtn"
+            type="button"
+            class="flex-1 bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-800 font-bold py-3 px-4 rounded-2xl border border-stone-300 flex items-center justify-center gap-2 transition text-sm"
+          >
+            <i class="fa-solid fa-file-pdf text-red-600 text-base"></i>
+            <span>PDF一覧出力</span>
+          </button>
+
+          <!-- 新規曲追加ボタン -->
+          <button
+            id="openAddModalBtn"
+            type="button"
+            class="flex-1 bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white font-bold py-3 px-4 rounded-2xl shadow-md flex items-center justify-center gap-2 transition text-sm"
+          >
+            <i class="fa-solid fa-plus text-base"></i>
+            <span>曲を追加</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 曲の追加・編集モーダル ==================== -->
+    <div
+      id="songModal"
+      class="no-print hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div
+        class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up"
+      >
+        <!-- モーダルヘッダー -->
+        <div
+          class="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50"
+        >
+          <h2 id="songModalTitle" class="text-base font-bold text-stone-800">
+            新しい曲を追加
+          </h2>
+          <button
+            id="closeSongModalBtn"
+            type="button"
+            class="w-8 h-8 rounded-full bg-stone-200/70 hover:bg-stone-300 text-stone-600 flex items-center justify-center"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- フォーム本体 (スクロール可能) -->
+        <form id="songForm" class="p-5 overflow-y-auto space-y-5 flex-1">
+          <input type="hidden" id="songId" />
+
+          <!-- 曲名 -->
+          <div>
+            <label
+              for="songTitleInput"
+              class="block text-xs font-bold text-stone-700 mb-1.5"
+            >
+              曲名 <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="songTitleInput"
+              required
+              placeholder="例: マリーゴールド"
+              class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 focus:border-amber-500 focus:bg-white rounded-xl text-sm outline-none"
+            />
+          </div>
+
+          <!-- アーティスト名 (既存アーティスト候補付き) -->
+          <div>
+            <label
+              for="songArtistInput"
+              class="block text-xs font-bold text-stone-700 mb-1.5"
+            >
+              アーティスト名 <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="songArtistInput"
+              list="artistSuggestions"
+              required
+              placeholder="例: あいみょん"
+              class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 focus:border-amber-500 focus:bg-white rounded-xl text-sm outline-none"
+            />
+            <datalist id="artistSuggestions"></datalist>
+          </div>
+
+          <!-- 楽器選択 (複数選択可) -->
+          <div>
+            <span class="block text-xs font-bold text-stone-700 mb-1.5"
+              >楽器（複数選択可）</span
+            >
+            <div class="grid grid-cols-2 gap-3">
+              <label class="cursor-pointer">
+                <input type="checkbox" id="instGuitar" class="peer hidden" />
+                <div
+                  class="py-3 px-4 rounded-xl border-2 border-stone-200 bg-stone-50 peer-checked:border-amber-600 peer-checked:bg-amber-50 peer-checked:text-amber-900 text-stone-600 font-bold text-sm flex items-center justify-center gap-2 transition"
+                >
+                  <i class="fa-solid fa-guitar"></i>
+                  <span>ギター</span>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="checkbox" id="instPiano" class="peer hidden" />
+                <div
+                  class="py-3 px-4 rounded-xl border-2 border-stone-200 bg-stone-50 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-900 text-stone-600 font-bold text-sm flex items-center justify-center gap-2 transition"
+                >
+                  <i class="fa-solid fa-music"></i>
+                  <span>ピアノ</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- キー設定 (プラス・マイナスボタン) -->
+          <div>
+            <span class="block text-xs font-bold text-stone-700 mb-1.5"
+              >キー設定（原曲キー = 0）</span
+            >
+            <div
+              class="flex items-center justify-between bg-stone-100 p-2 rounded-2xl border border-stone-200"
+            >
+              <button
+                type="button"
+                id="modalKeyMinus"
+                class="w-12 h-11 rounded-xl bg-white hover:bg-stone-50 active:bg-stone-200 border border-stone-300 text-stone-800 font-bold text-lg shadow-xs flex items-center justify-center"
+              >
+                <i class="fa-solid fa-minus"></i>
+              </button>
+              <div class="text-center">
+                <span
+                  id="modalKeyDisplay"
+                  class="text-xl font-bold text-stone-800 tabular-nums"
+                  >原曲 (0)</span
+                >
+              </div>
+              <button
+                type="button"
+                id="modalKeyPlus"
+                class="w-12 h-11 rounded-xl bg-white hover:bg-stone-50 active:bg-stone-200 border border-stone-300 text-stone-800 font-bold text-lg shadow-xs flex items-center justify-center"
+              >
+                <i class="fa-solid fa-plus"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 練習レベル (5段階評価: 歌・演奏) -->
+          <div
+            class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-stone-50 p-3.5 rounded-2xl border border-stone-200"
+          >
+            <!-- 歌レベル -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-stone-700"
+                  ><i
+                    class="fa-solid fa-microphone-lines text-rose-500 mr-1"
+                  ></i
+                  >歌レベル</span
+                >
+                <span
+                  id="vocalLevelText"
+                  class="text-xs font-bold text-rose-600"
+                  >Lv.3</span
+                >
+              </div>
+              <div
+                id="vocalRatingGroup"
+                class="flex items-center justify-between gap-1"
+              >
+                <!-- JSで1〜5ボタン生成 -->
+              </div>
+            </div>
+
+            <!-- 演奏レベル -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-stone-700"
+                  ><i class="fa-solid fa-hand-sparkles text-amber-600 mr-1"></i
+                  >演奏レベル</span
+                >
+                <span
+                  id="playLevelText"
+                  class="text-xs font-bold text-amber-700"
+                  >Lv.3</span
+                >
+              </div>
+              <div
+                id="playRatingGroup"
+                class="flex items-center justify-between gap-1"
+              >
+                <!-- JSで1〜5ボタン生成 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 進捗ステータス -->
+          <div>
+            <span class="block text-xs font-bold text-stone-700 mb-1.5"
+              >制作ステータス</span
+            >
+            <div class="grid grid-cols-3 gap-2">
+              <label class="cursor-pointer">
+                <input
+                  type="checkbox"
+                  id="statusRecorded"
+                  class="peer hidden"
+                />
+                <div
+                  class="py-2.5 px-2 rounded-xl border border-stone-200 bg-stone-50 peer-checked:border-sky-600 peer-checked:bg-sky-50 peer-checked:text-sky-900 text-stone-500 font-bold text-xs text-center transition"
+                >
+                  <i class="fa-solid fa-video block mb-1 text-sm"></i>
+                  録画済み
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="checkbox" id="statusEdited" class="peer hidden" />
+                <div
+                  class="py-2.5 px-2 rounded-xl border border-stone-200 bg-stone-50 peer-checked:border-purple-600 peer-checked:bg-purple-50 peer-checked:text-purple-900 text-stone-500 font-bold text-xs text-center transition"
+                >
+                  <i class="fa-solid fa-scissors block mb-1 text-sm"></i>
+                  動画編集済み
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input
+                  type="checkbox"
+                  id="statusPublished"
+                  class="peer hidden"
+                />
+                <div
+                  class="py-2.5 px-2 rounded-xl border border-stone-200 bg-stone-50 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-900 text-stone-500 font-bold text-xs text-center transition"
+                >
+                  <i class="fa-brands fa-youtube block mb-1 text-sm"></i>
+                  公開済み
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- コード譜リンク（任意） -->
+          <div>
+            <label
+              for="songChordUrlInput"
+              class="block text-xs font-bold text-stone-700 mb-1.5"
+              >コード譜のリンク（ChordWikiなど・任意）</label
+            >
+            <input
+              type="url"
+              id="songChordUrlInput"
+              inputmode="url"
+              placeholder="https://（コード譜ページのURL）"
+              class="w-full px-3.5 py-2 bg-stone-50 border border-stone-300 focus:border-amber-500 focus:bg-white rounded-xl text-sm outline-none"
+            />
+          </div>
+
+          <!-- メモ（任意） -->
+          <div>
+            <label
+              for="songMemoInput"
+              class="block text-xs font-bold text-stone-700 mb-1.5"
+              >メモ（カポ位置・コード進行など任意）</label
+            >
+            <input
+              type="text"
+              id="songMemoInput"
+              placeholder="例: カポ2、サビでストローク強め"
+              class="w-full px-3.5 py-2 bg-stone-50 border border-stone-300 focus:border-amber-500 focus:bg-white rounded-xl text-sm outline-none"
+            />
+          </div>
+        </form>
+
+        <!-- モーダルフッター -->
+        <div
+          class="px-5 py-3.5 border-t border-stone-200 bg-stone-50 flex items-center justify-between gap-3"
+        >
+          <button
+            type="button"
+            id="deleteSongBtn"
+            class="hidden px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs transition"
+          >
+            <i class="fa-solid fa-trash-can mr-1"></i>削除
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              id="cancelSongModalBtn"
+              class="px-4 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-xs transition"
+            >
+              キャンセル
+            </button>
+            <button
+              type="submit"
+              form="songForm"
+              class="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow-sm transition"
+            >
+              保存する
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PDF出力設定モーダル ==================== -->
+    <div
+      id="pdfModal"
+      class="no-print hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div
+        class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden"
+      >
+        <div
+          class="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50"
+        >
+          <h2
+            class="text-base font-bold text-stone-800 flex items-center gap-2"
+          >
+            <i class="fa-solid fa-file-pdf text-red-600"></i>
+            <span>PDF一覧の印刷・保存</span>
+          </h2>
+          <button
+            id="closePdfModalBtn"
+            type="button"
+            class="w-8 h-8 rounded-full bg-stone-200/70 hover:bg-stone-300 text-stone-600 flex items-center justify-center"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <!-- 出力対象の選択 -->
+          <div>
+            <span class="block text-xs font-bold text-stone-700 mb-2"
+              >1. PDFに出力する曲の範囲</span
+            >
+            <div class="space-y-2">
+              <label
+                class="flex items-center justify-between p-3 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer has-[:checked]:border-amber-600 has-[:checked]:bg-amber-50"
+              >
+                <div class="flex items-center gap-2.5">
+                  <input
+                    type="radio"
+                    name="pdfScope"
+                    value="filtered"
+                    class="accent-amber-600 w-4 h-4"
+                  />
+                  <div>
+                    <div class="text-xs font-bold text-stone-800">
+                      現在絞り込み中の曲
+                    </div>
+                    <div
+                      id="pdfFilteredDesc"
+                      class="text-[11px] text-stone-500"
+                    >
+                      すべての曲
+                    </div>
+                  </div>
+                </div>
+                <span
+                  id="pdfFilteredCount"
+                  class="text-xs font-bold bg-white px-2.5 py-1 rounded-lg border border-stone-200"
+                  >0曲</span
+                >
+              </label>
+
+              <label
+                class="flex items-center justify-between p-3 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer has-[:checked]:border-amber-600 has-[:checked]:bg-amber-50"
+              >
+                <div class="flex items-center gap-2.5">
+                  <input
+                    type="radio"
+                    name="pdfScope"
+                    value="selected"
+                    class="accent-amber-600 w-4 h-4"
+                  />
+                  <div>
+                    <div class="text-xs font-bold text-stone-800">
+                      チェックを入れた曲のみ
+                    </div>
+                    <div class="text-[11px] text-stone-500">
+                      リストで手動選択した曲
+                    </div>
+                  </div>
+                </div>
+                <span
+                  id="pdfSelectedCount"
+                  class="text-xs font-bold bg-white px-2.5 py-1 rounded-lg border border-stone-200"
+                  >0曲</span
+                >
+              </label>
+
+              <label
+                class="flex items-center justify-between p-3 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer has-[:checked]:border-amber-600 has-[:checked]:bg-amber-50"
+              >
+                <div class="flex items-center gap-2.5">
+                  <input
+                    type="radio"
+                    name="pdfScope"
+                    value="all"
+                    class="accent-amber-600 w-4 h-4"
+                  />
+                  <div>
+                    <div class="text-xs font-bold text-stone-800">
+                      登録されているすべての曲
+                    </div>
+                    <div class="text-[11px] text-stone-500">全レパートリー</div>
+                  </div>
+                </div>
+                <span
+                  id="pdfAllCount"
+                  class="text-xs font-bold bg-white px-2.5 py-1 rounded-lg border border-stone-200"
+                  >0曲</span
+                >
+              </label>
+            </div>
+          </div>
+
+          <!-- PDF上部の題名入力 -->
+          <div>
+            <label
+              for="pdfTitleInput"
+              class="block text-xs font-bold text-stone-700 mb-1"
+            >
+              2. PDF上部の題名（空欄も可）
+            </label>
+            <input
+              type="text"
+              id="pdfTitleInput"
+              placeholder="空欄の場合は題名なしで出力されます"
+              class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 focus:border-amber-500 focus:bg-white rounded-xl text-sm outline-none"
+            />
+            <p class="text-[11px] text-stone-400 mt-1">
+              ※
+              アーティスト絞り込み時はアーティスト名が自動入力されます。自由に書き換え・消去できます。
+            </p>
+          </div>
+
+          <!-- スマホでのPDF保存方法ガイド -->
+          <div
+            class="bg-blue-50/80 border border-blue-200 rounded-xl p-3 text-[11px] text-blue-900 space-y-1"
+          >
+            <p class="font-bold flex items-center gap-1">
+              <i class="fa-solid fa-mobile-screen-button"></i>
+              スマホでPDF保存する手順
+            </p>
+            <p>
+              「印刷 /
+              PDF作成」を押すと印刷画面が開きます。プリンタ選択で<strong>「PDFに保存」</strong>を選ぶか、プレビュー画面を共有してPDF保存してください。
             </p>
           </div>
         </div>
 
-        <!-- ファイル操作ボタン群 -->
-        <div class="flex items-center gap-1.5">
-          <label for="fileInput" class="cursor-pointer bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-700 text-xs font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5 border border-stone-200">
-            <i class="fa-solid fa-folder-open text-amber-700"></i>
-            <span>読込</span>
-          </label>
-          <input type="file" id="fileInput" accept=".json,application/json" class="hidden">
-
-          <button id="exportBtn" type="button" class="bg-stone-800 hover:bg-stone-700 active:bg-stone-900 text-white text-xs font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
-            <i class="fa-solid fa-download"></i>
-            <span>ファイル保存</span>
+        <div
+          class="px-5 py-3.5 border-t border-stone-200 bg-stone-50 flex items-center justify-end gap-2"
+        >
+          <button
+            type="button"
+            id="cancelPdfModalBtn"
+            class="px-4 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-xs"
+          >
+            閉じる
+          </button>
+          <button
+            type="button"
+            id="executePrintBtn"
+            class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
+          >
+            <i class="fa-solid fa-print"></i>
+            <span>印刷 / PDF作成</span>
           </button>
         </div>
       </div>
-    </header>
-
-    <!-- 検索・絞り込みパネル -->
-    <section class="p-4 space-y-3 bg-white border-b border-stone-200">
-      <!-- キーワード検索 -->
-      <div class="relative">
-        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm"></i>
-        <input type="text" id="searchInput" placeholder="曲名・アーティスト名で検索..."
-          class="w-full pl-9 pr-9 py-2.5 bg-stone-100 border border-transparent focus:border-amber-500 focus:bg-white rounded-xl text-sm outline-none transition">
-        <button id="clearSearchBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-1">
-          <i class="fa-solid fa-circle-xmark"></i>
-        </button>
-      </div>
-
-      <!-- フィルター行 -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        <!-- アーティスト絞り込み -->
-        <div class="col-span-2 sm:col-span-1">
-          <select id="artistFilter" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium text-stone-700 outline-none focus:border-amber-500">
-            <option value="">すべてのアーティスト</option>
-          </select>
-        </div>
-
-        <!-- 楽器絞り込み -->
-        <div>
-          <select id="instrumentFilter" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium text-stone-700 outline-none focus:border-amber-500">
-            <option value="">楽器: すべて</option>
-            <option value="guitar">🎸 ギター</option>
-            <option value="piano">🎹 ピアノ</option>
-            <option value="both">🎸🎹 両方</option>
-          </select>
-        </div>
-
-        <!-- 進捗ステータス絞り込み -->
-        <div>
-          <select id="statusFilter" class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium text-stone-700 outline-none focus:border-amber-500">
-            <option value="">進捗: すべて</option>
-            <option value="unrecorded">未録画のみ</option>
-            <option value="recorded">録画済み</option>
-            <option value="edited">動画編集済み</option>
-            <option value="published">公開済み</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- 一括選択・件数表示バー -->
-      <div class="flex items-center justify-between pt-1 text-xs text-stone-500">
-        <div class="flex items-center gap-3">
-          <button id="toggleSelectAllBtn" type="button" class="text-amber-700 font-medium hover:underline flex items-center gap-1 py-1">
-            <i class="fa-regular fa-square-check"></i>
-            <span id="toggleSelectAllText">表示中をすべて選択</span>
-          </button>
-          <span id="selectedCountBadge" class="hidden bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-            0曲選択中
-          </span>
-        </div>
-        <div>
-          表示: <span id="filteredCount" class="font-bold text-stone-800">0</span> / <span id="totalCount">0</span>曲
-        </div>
-      </div>
-    </section>
-
-    <!-- 曲リスト表示エリア -->
-    <main id="songList" class="p-4 space-y-3">
-      <!-- JavaScriptでカードを生成 -->
-    </main>
-
-    <!-- データ0件時の空状態メッセージ -->
-    <div id="emptyState" class="hidden px-6 py-16 text-center">
-      <div class="w-16 h-16 bg-stone-100 text-stone-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
-        <i class="fa-solid fa-music"></i>
-      </div>
-      <p class="text-stone-600 font-medium mb-1">該当する曲がありません</p>
-      <p class="text-xs text-stone-400 mb-5">検索条件を変更するか、右下の「＋ 曲を追加」から登録してください。</p>
-      <button id="resetFiltersBtn" type="button" class="text-xs bg-stone-200 hover:bg-stone-300 text-stone-700 font-medium px-4 py-2 rounded-xl transition">
-        絞り込みをリセット
-      </button>
     </div>
 
-    <!-- フッター補助メニュー（全データ削除など） -->
-    <footer class="px-4 py-6 text-center text-xs text-stone-400 space-y-2">
-      <p>※ データはブラウザにも自動保存されますが、機種変更や消去に備え「ファイル保存」でバックアップをおすすめします。</p>
-      <button id="clearAllDataBtn" type="button" class="text-stone-400 hover:text-red-600 underline py-1">
-        すべてのデータを初期化する
-      </button>
-    </footer>
-
-    <!-- 画面下部固定アクションバー -->
-    <div class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-stone-200 px-4 py-3 shadow-lg">
-      <div class="max-w-2xl mx-auto flex items-center gap-3">
-        <!-- PDF印刷ボタン -->
-        <button id="openPdfModalBtn" type="button" class="flex-1 bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-800 font-bold py-3 px-4 rounded-2xl border border-stone-300 flex items-center justify-center gap-2 transition text-sm">
-          <i class="fa-solid fa-file-pdf text-red-600 text-base"></i>
-          <span>PDF一覧出力</span>
-        </button>
-
-        <!-- 新規曲追加ボタン -->
-        <button id="openAddModalBtn" type="button" class="flex-1 bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white font-bold py-3 px-4 rounded-2xl shadow-md flex items-center justify-center gap-2 transition text-sm">
-          <i class="fa-solid fa-plus text-base"></i>
-          <span>曲を追加</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 曲の追加・編集モーダル ==================== -->
-  <div id="songModal" class="no-print hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
-      <!-- モーダルヘッダー -->
-      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50">
-        <h2 id="songModalTitle" class="text-base font-bold text-stone-800">新しい曲を追加</h2>
-        <button id="closeSongModalBtn" type="button" class="w-8 h-8 rounded-full bg-stone-200/70 hover:bg-stone-300 text-stone-600 flex items-center justify-center">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <!-- フォーム本体 (スクロール可能) -->
-      <form id="songForm" class="p-5 overflow-y-auto space-y-5 flex-1">
-        <input type="hidden" id="songId">
-
-        <!-- 曲名 -->
-        <div>
-          <label for="songTitleInput" class="block text-xs font-bold text-stone-700 mb-1.5">
-            曲名 <span class="text-red-500">*</span>
-          </label>
-          <input type="text" id="songTitleInput" required placeholder="例: マリーゴールド"
-            class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 focus:border-amber-500 focus:bg-white rounded-xl text-sm outline-none">
-        </div>
-
-        <!-- アーティスト名 (既存アーティスト候補付き) -->
-        <div>
-          <label for="songArtistInput" class="block text-xs font-bold text-stone-700 mb-1.5">
-            アーティスト名 <span class="text-red-500">*</span>
-          </label>
-          <input type="text" id="songArtistInput" list="artistSuggestions" required placeholder="例: あいみょん"
-            class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 focus:border-amber-500 focus:bg-white rounded-xl text-sm outline-none">
-          <datalist id="artistSuggestions"></datalist>
-        </div>
-
-        <!-- 楽器選択 (複数選択可) -->
-        <div>
-          <span class="block text-xs font-bold text-stone-700 mb-1.5">楽器（複数選択可）</span>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="cursor-pointer">
-              <input type="checkbox" id="instGuitar" class="peer hidden">
-              <div class="py-3 px-4 rounded-xl border-2 border-stone-200 bg-stone-50 peer-checked:border-amber-600 peer-checked:bg-amber-50 peer-checked:text-amber-900 text-stone-600 font-bold text-sm flex items-center justify-center gap-2 transition">
-                <i class="fa-solid fa-guitar"></i>
-                <span>ギター</span>
-              </div>
-            </label>
-            <label class="cursor-pointer">
-              <input type="checkbox" id="instPiano" class="peer hidden">
-              <div class="py-3 px-4 rounded-xl border-2 border-stone-200 bg-stone-50 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-900 text-stone-600 font-bold text-sm flex items-center justify-center gap-2 transition">
-                <i class="fa-solid fa-music"></i>
-                <span>ピアノ</span>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <!-- キー設定 (プラス・マイナスボタン) -->
-        <div>
-          <span class="block text-xs font-bold text-stone-700 mb-1.5">キー設定（原曲キー = 0）</span>
-          <div class="flex items-center justify-between bg-stone-100 p-2 rounded-2xl border border-stone-200">
-            <button type="button" id="modalKeyMinus" class="w-12 h-11 rounded-xl bg-white hover:bg-stone-50 active:bg-stone-200 border border-stone-300 text-stone-800 font-bold text-lg shadow-xs flex items-center justify-center">
-              <i class="fa-solid fa-minus"></i>
-            </button>
-            <div class="text-center">
-              <span id="modalKeyDisplay" class="text-xl font-bold text-stone-800 tabular-nums">原曲 (0)</span>
-            </div>
-            <button type="button" id="modalKeyPlus" class="w-12 h-11 rounded-xl bg-white hover:bg-stone-50 active:bg-stone-200 border border-stone-300 text-stone-800 font-bold text-lg shadow-xs flex items-center justify-center">
-              <i class="fa-solid fa-plus"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- 練習レベル (5段階評価: 歌・演奏) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-stone-50 p-3.5 rounded-2xl border border-stone-200">
-          <!-- 歌レベル -->
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-xs font-bold text-stone-700"><i class="fa-solid fa-microphone-lines text-rose-500 mr-1"></i>歌レベル</span>
-              <span id="vocalLevelText" class="text-xs font-bold text-rose-600">Lv.3</span>
-            </div>
-            <div id="vocalRatingGroup" class="flex items-center justify-between gap-1">
-              <!-- JSで1〜5ボタン生成 -->
-            </div>
-          </div>
-
-          <!-- 演奏レベル -->
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-xs font-bold text-stone-700"><i class="fa-solid fa-hand-sparkles text-amber-600 mr-1"></i>演奏レベル</span>
-              <span id="playLevelText" class="text-xs font-bold text-amber-700">Lv.3</span>
-            </div>
-            <div id="playRatingGroup" class="flex items-center justify-between gap-1">
-              <!-- JSで1〜5ボタン生成 -->
-            </div>
-          </div>
-        </div>
-
-        <!-- 進捗ステータス -->
-        <div>
-          <span class="block text-xs font-bold text-stone-700 mb-1.5">制作ステータス</span>
-          <div class="grid grid-cols-3 gap-2">
-            <label class="cursor-pointer">
-              <input type="checkbox" id="statusRecorded" class="peer hidden">
-              <div class="py-2.5 px-2 rounded-xl border border-stone-200 bg-stone-50 peer-checked:border-sky-600 peer-checked:bg-sky-50 peer-checked:text-sky-900 text-stone-500 font-bold text-xs text-center transition">
-                <i class="fa-solid fa-video block mb-1 text-sm"></i>
-                録画済み
-              </div>
-            </label>
-            <label class="cursor-pointer">
-              <input type="checkbox" id="statusEdited" class="peer hidden">
-              <div class="py-2.5 px-2 rounded-xl border border-stone-200 bg-stone-50 peer-checked:border-purple-600 peer-checked:bg-purple-50 peer-checked:text-purple-900 text-stone-500 font-bold text-xs text-center transition">
-                <i class="fa-solid fa-scissors block mb-1 text-sm"></i>
-                動画編集済み
-              </div>
-            </label>
-            <label class="cursor-pointer">
-              <input type="checkbox" id="statusPublished" class="peer hidden">
-              <div class="py-2.5 px-2 rounded-xl border border-stone-200 bg-stone-50 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-900 text-stone-500 font-bold text-xs text-center transition">
-                <i class="fa-brands fa-youtube block mb-1 text-sm"></i>
-                公開済み
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <!-- メモ（任意） -->
-        <div>
-          <label for="songMemoInput" class="block text-xs font-bold text-stone-700 mb-1.5">メモ（カポ位置・コード進行など任意）</label>
-          <input type="text" id="songMemoInput" placeholder="例: カポ2、サビでストローク強め"
-            class="w-full px-3.5 py-2 bg-stone-50 border border-stone-300 focus:border-amber-500 focus:bg-white rounded-xl text-sm outline-none">
-        </div>
-      </form>
-
-      <!-- モーダルフッター -->
-      <div class="px-5 py-3.5 border-t border-stone-200 bg-stone-50 flex items-center justify-between gap-3">
-        <button type="button" id="deleteSongBtn" class="hidden px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs transition">
-          <i class="fa-solid fa-trash-can mr-1"></i>削除
-        </button>
-        <div class="flex items-center gap-2 ml-auto">
-          <button type="button" id="cancelSongModalBtn" class="px-4 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-xs transition">
+    <!-- ==================== 確認ダイアログ（alert/confirm代替） ==================== -->
+    <div
+      id="confirmDialog"
+      class="no-print hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+    >
+      <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-4">
+        <h3 id="confirmTitle" class="text-base font-bold text-stone-800">
+          確認
+        </h3>
+        <p
+          id="confirmMessage"
+          class="text-xs text-stone-600 leading-relaxed"
+        ></p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            id="confirmCancelBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold"
+          >
             キャンセル
           </button>
-          <button type="submit" form="songForm" class="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow-sm transition">
-            保存する
+          <button
+            id="confirmOkBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold"
+          >
+            実行する
           </button>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- ==================== PDF出力設定モーダル ==================== -->
-  <div id="pdfModal" class="no-print hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50">
-        <h2 class="text-base font-bold text-stone-800 flex items-center gap-2">
-          <i class="fa-solid fa-file-pdf text-red-600"></i>
-          <span>PDF一覧の印刷・保存</span>
-        </h2>
-        <button id="closePdfModalBtn" type="button" class="w-8 h-8 rounded-full bg-stone-200/70 hover:bg-stone-300 text-stone-600 flex items-center justify-center">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
+    <!-- ==================== トースト通知 ==================== -->
+    <div
+      id="toast"
+      class="no-print fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-stone-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"
+    >
+      メッセージ
+    </div>
 
-      <div class="p-5 space-y-4">
-        <!-- 出力対象の選択 -->
+    <!-- ==================== 印刷・PDF専用レイアウト (通常時は非表示) ==================== -->
+    <div id="printArea" class="hidden">
+      <div
+        class="mb-4 flex items-end justify-between border-b-2 border-stone-800 pb-2"
+      >
         <div>
-          <span class="block text-xs font-bold text-stone-700 mb-2">1. PDFに出力する曲の範囲</span>
-          <div class="space-y-2">
-            <label class="flex items-center justify-between p-3 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer has-[:checked]:border-amber-600 has-[:checked]:bg-amber-50">
-              <div class="flex items-center gap-2.5">
-                <input type="radio" name="pdfScope" value="filtered" class="accent-amber-600 w-4 h-4">
-                <div>
-                  <div class="text-xs font-bold text-stone-800">現在絞り込み中の曲</div>
-                  <div id="pdfFilteredDesc" class="text-[11px] text-stone-500">すべての曲</div>
-                </div>
-              </div>
-              <span id="pdfFilteredCount" class="text-xs font-bold bg-white px-2.5 py-1 rounded-lg border border-stone-200">0曲</span>
-            </label>
-
-            <label class="flex items-center justify-between p-3 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer has-[:checked]:border-amber-600 has-[:checked]:bg-amber-50">
-              <div class="flex items-center gap-2.5">
-                <input type="radio" name="pdfScope" value="selected" class="accent-amber-600 w-4 h-4">
-                <div>
-                  <div class="text-xs font-bold text-stone-800">チェックを入れた曲のみ</div>
-                  <div class="text-[11px] text-stone-500">リストで手動選択した曲</div>
-                </div>
-              </div>
-              <span id="pdfSelectedCount" class="text-xs font-bold bg-white px-2.5 py-1 rounded-lg border border-stone-200">0曲</span>
-            </label>
-
-            <label class="flex items-center justify-between p-3 rounded-xl border border-stone-200 bg-stone-50 cursor-pointer has-[:checked]:border-amber-600 has-[:checked]:bg-amber-50">
-              <div class="flex items-center gap-2.5">
-                <input type="radio" name="pdfScope" value="all" class="accent-amber-600 w-4 h-4">
-                <div>
-                  <div class="text-xs font-bold text-stone-800">登録されているすべての曲</div>
-                  <div class="text-[11px] text-stone-500">全レパートリー</div>
-                </div>
-              </div>
-              <span id="pdfAllCount" class="text-xs font-bold bg-white px-2.5 py-1 rounded-lg border border-stone-200">0曲</span>
-            </label>
-          </div>
+          <h1 id="printDocTitle" class="text-xl font-bold text-black"></h1>
         </div>
-
-        <!-- PDF上部の題名入力 -->
-        <div>
-          <label for="pdfTitleInput" class="block text-xs font-bold text-stone-700 mb-1">
-            2. PDF上部の題名（空欄も可）
-          </label>
-          <input type="text" id="pdfTitleInput" placeholder="空欄の場合は題名なしで出力されます"
-            class="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 focus:border-amber-500 focus:bg-white rounded-xl text-sm outline-none">
-          <p class="text-[11px] text-stone-400 mt-1">
-            ※ アーティスト絞り込み時はアーティスト名が自動入力されます。自由に書き換え・消去できます。
-          </p>
-        </div>
-
-        <!-- スマホでのPDF保存方法ガイド -->
-        <div class="bg-blue-50/80 border border-blue-200 rounded-xl p-3 text-[11px] text-blue-900 space-y-1">
-          <p class="font-bold flex items-center gap-1">
-            <i class="fa-solid fa-mobile-screen-button"></i> スマホでPDF保存する手順
-          </p>
-          <p>「印刷 / PDF作成」を押すと印刷画面が開きます。プリンタ選択で<strong>「PDFに保存」</strong>を選ぶか、プレビュー画面を共有してPDF保存してください。</p>
+        <div class="text-xs text-stone-600">
+          出力日: <span id="printDate"></span> / 計
+          <span id="printCount"></span> 曲
         </div>
       </div>
 
-      <div class="px-5 py-3.5 border-t border-stone-200 bg-stone-50 flex items-center justify-end gap-2">
-        <button type="button" id="cancelPdfModalBtn" class="px-4 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-xs">
-          閉じる
-        </button>
-        <button type="button" id="executePrintBtn" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5">
-          <i class="fa-solid fa-print"></i>
-          <span>印刷 / PDF作成</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 確認ダイアログ（alert/confirm代替） ==================== -->
-  <div id="confirmDialog" class="no-print hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-4">
-      <h3 id="confirmTitle" class="text-base font-bold text-stone-800">確認</h3>
-      <p id="confirmMessage" class="text-xs text-stone-600 leading-relaxed"></p>
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold">
-          キャンセル
-        </button>
-        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold">
-          実行する
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== トースト通知 ==================== -->
-  <div id="toast" class="no-print fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-stone-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
-    メッセージ
-  </div>
-
-  <!-- ==================== 印刷・PDF専用レイアウト (通常時は非表示) ==================== -->
-  <div id="printArea" class="hidden">
-    <div class="mb-4 flex items-end justify-between border-b-2 border-stone-800 pb-2">
-      <div>
-        <h1 id="printDocTitle" class="text-xl font-bold text-black"></h1>
-      </div>
-      <div class="text-xs text-stone-600">
-        出力日: <span id="printDate"></span> / 計 <span id="printCount"></span> 曲
-      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 28%">曲名</th>
+            <th style="width: 20%">アーティスト</th>
+            <th style="width: 11%">楽器</th>
+            <th style="width: 9%; text-align: center">キー</th>
+            <th style="width: 10%; text-align: center">歌 / 演奏</th>
+            <th style="width: 12%; text-align: center">進捗</th>
+            <th style="width: 10%">メモ</th>
+          </tr>
+        </thead>
+        <tbody id="printTableBody">
+          <!-- JSで印刷行を生成 -->
+        </tbody>
+      </table>
     </div>
 
-    <table>
-      <thead>
-        <tr>
-          <th style="width: 28%;">曲名</th>
-          <th style="width: 20%;">アーティスト</th>
-          <th style="width: 11%;">楽器</th>
-          <th style="width: 9%; text-align: center;">キー</th>
-          <th style="width: 10%; text-align: center;">歌 / 演奏</th>
-          <th style="width: 12%; text-align: center;">進捗</th>
-          <th style="width: 10%;">メモ</th>
-        </tr>
-      </thead>
-      <tbody id="printTableBody">
-        <!-- JSで印刷行を生成 -->
-      </tbody>
-    </table>
-  </div>
+    <!-- ==================== アプリケーションロジック ==================== -->
+    <script>
+      (() => {
+        "use strict";
 
-  <!-- ==================== アプリケーションロジック ==================== -->
-  <script>
-    (() => {
-      'use strict';
+        // --- 定数と状態管理 ---
+        const STORAGE_KEY = "hikigatari_repertoire_v1";
 
-      // --- 定数と状態管理 ---
-      const STORAGE_KEY = 'hikigatari_repertoire_v1';
+        // 初期サンプルデータ（初回起動時のみ表示）
+        const SAMPLE_SONGS = [
+          {
+            id: "sample-1",
+            title: "マリーゴールド",
+            artist: "あいみょん",
+            guitar: true,
+            piano: false,
+            vocalLevel: 4,
+            playLevel: 4,
+            key: 0,
+            recorded: true,
+            edited: true,
+            published: true,
+            memo: "カポ2 / 定番ストローク",
+          },
+          {
+            id: "sample-2",
+            title: "裸の心",
+            artist: "あいみょん",
+            guitar: false,
+            piano: true,
+            vocalLevel: 4,
+            playLevel: 3,
+            key: -2,
+            recorded: true,
+            edited: false,
+            published: false,
+            memo: "ピアノ弾き語りバラード",
+          },
+          {
+            id: "sample-3",
+            title: "ドライフラワー",
+            artist: "優里",
+            guitar: true,
+            piano: true,
+            vocalLevel: 3,
+            playLevel: 3,
+            key: -3,
+            recorded: false,
+            edited: false,
+            published: false,
+            memo: "サビの裏声切り替え練習中",
+          },
+          {
+            id: "sample-4",
+            title: "水平線",
+            artist: "back number",
+            guitar: true,
+            piano: false,
+            vocalLevel: 5,
+            playLevel: 4,
+            key: 0,
+            recorded: true,
+            edited: true,
+            published: false,
+            memo: "アルペジオ丁寧に",
+          },
+        ];
 
-      // 初期サンプルデータ（初回起動時のみ表示）
-      const SAMPLE_SONGS = [
-        {
-          id: 'sample-1',
-          title: 'マリーゴールド',
-          artist: 'あいみょん',
-          guitar: true,
-          piano: false,
-          vocalLevel: 4,
-          playLevel: 4,
+        let songs = [];
+        let selectedIds = new Set(); // 手動チェック選択された曲のID集合
+        let hasUnsavedFileChanges = false; // ファイル保存していない変更があるか
+
+        // 現在のフォーム内の一時状態
+        let formState = {
           key: 0,
-          recorded: true,
-          edited: true,
-          published: true,
-          memo: 'カポ2 / 定番ストローク'
-        },
-        {
-          id: 'sample-2',
-          title: '裸の心',
-          artist: 'あいみょん',
-          guitar: false,
-          piano: true,
-          vocalLevel: 4,
-          playLevel: 3,
-          key: -2,
-          recorded: true,
-          edited: false,
-          published: false,
-          memo: 'ピアノ弾き語りバラード'
-        },
-        {
-          id: 'sample-3',
-          title: 'ドライフラワー',
-          artist: '優里',
-          guitar: true,
-          piano: true,
           vocalLevel: 3,
           playLevel: 3,
-          key: -3,
-          recorded: false,
-          edited: false,
-          published: false,
-          memo: 'サビの裏声切り替え練習中'
-        },
-        {
-          id: 'sample-4',
-          title: '水平線',
-          artist: 'back number',
-          guitar: true,
-          piano: false,
-          vocalLevel: 5,
-          playLevel: 4,
-          key: 0,
-          recorded: true,
-          edited: true,
-          published: false,
-          memo: 'アルペジオ丁寧に'
+        };
+
+        // --- DOM要素の取得 ---
+        const songListEl = document.getElementById("songList");
+        const emptyStateEl = document.getElementById("emptyState");
+        const searchInput = document.getElementById("searchInput");
+        const clearSearchBtn = document.getElementById("clearSearchBtn");
+        const artistFilter = document.getElementById("artistFilter");
+        const instrumentFilter = document.getElementById("instrumentFilter");
+        const statusFilter = document.getElementById("statusFilter");
+        const filteredCountEl = document.getElementById("filteredCount");
+        const totalCountEl = document.getElementById("totalCount");
+        const toggleSelectAllBtn =
+          document.getElementById("toggleSelectAllBtn");
+        const toggleSelectAllText = document.getElementById(
+          "toggleSelectAllText",
+        );
+        const selectedCountBadge =
+          document.getElementById("selectedCountBadge");
+        const unsavedIndicator = document.getElementById("unsavedIndicator");
+
+        // --- 初期化 ---
+        function init() {
+          loadFromLocalStorage();
+          restoreDirHandle();
+          buildRatingButtons();
+          bindEvents();
+          renderAll();
         }
-      ];
 
-      let songs = [];
-      let selectedIds = new Set(); // 手動チェック選択された曲のID集合
-      let hasUnsavedFileChanges = false; // ファイル保存していない変更があるか
-
-      // 現在のフォーム内の一時状態
-      let formState = {
-        key: 0,
-        vocalLevel: 3,
-        playLevel: 3
-      };
-
-      // --- DOM要素の取得 ---
-      const songListEl = document.getElementById('songList');
-      const emptyStateEl = document.getElementById('emptyState');
-      const searchInput = document.getElementById('searchInput');
-      const clearSearchBtn = document.getElementById('clearSearchBtn');
-      const artistFilter = document.getElementById('artistFilter');
-      const instrumentFilter = document.getElementById('instrumentFilter');
-      const statusFilter = document.getElementById('statusFilter');
-      const filteredCountEl = document.getElementById('filteredCount');
-      const totalCountEl = document.getElementById('totalCount');
-      const toggleSelectAllBtn = document.getElementById('toggleSelectAllBtn');
-      const toggleSelectAllText = document.getElementById('toggleSelectAllText');
-      const selectedCountBadge = document.getElementById('selectedCountBadge');
-      const unsavedIndicator = document.getElementById('unsavedIndicator');
-
-      // --- 初期化 ---
-      function init() {
-        loadFromLocalStorage();
-        buildRatingButtons();
-        bindEvents();
-        renderAll();
-      }
-
-      // localStorageからの読み込み
-      function loadFromLocalStorage() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-              songs = parsed;
-              return;
+        // localStorageからの読み込み
+        function loadFromLocalStorage() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                songs = parsed;
+                return;
+              }
             }
+            // 初回アクセス時はサンプルをセット
+            songs = [...SAMPLE_SONGS];
+            saveToLocalStorage(false);
+          } catch (e) {
+            console.error("読込エラー:", e);
+            songs = [];
           }
-          // 初回アクセス時はサンプルをセット
-          songs = [...SAMPLE_SONGS];
-          saveToLocalStorage(false);
-        } catch (e) {
-          console.error('読込エラー:', e);
-          songs = [];
         }
-      }
 
-      // localStorageへの自動保存と未エクスポート状態表示
-      function saveToLocalStorage(markUnsaved = true) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
-          if (markUnsaved) {
-            hasUnsavedFileChanges = true;
+        // localStorageへの自動保存と未エクスポート状態表示
+        function saveToLocalStorage(markUnsaved = true) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
+            if (markUnsaved) {
+              hasUnsavedFileChanges = true;
+            }
+            updateUnsavedIndicator();
+          } catch (e) {
+            showToast("ブラウザへの保存に失敗しました");
           }
-          updateUnsavedIndicator();
-        } catch (e) {
-          showToast('ブラウザへの保存に失敗しました');
         }
-      }
 
-      function updateUnsavedIndicator() {
-        if (hasUnsavedFileChanges) {
-          unsavedIndicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span> 未保存の変更あり（ファイル保存推奨）`;
-          unsavedIndicator.className = 'text-[11px] text-amber-700 font-medium flex items-center gap-1';
-        } else {
-          unsavedIndicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> ファイル同期済み`;
-          unsavedIndicator.className = 'text-[11px] text-stone-400 flex items-center gap-1';
+        function updateUnsavedIndicator() {
+          if (hasUnsavedFileChanges) {
+            unsavedIndicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span> 未保存の変更あり（ファイル保存推奨）`;
+            unsavedIndicator.className =
+              "text-[11px] text-amber-700 font-medium flex items-center gap-1";
+          } else {
+            unsavedIndicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> ファイル同期済み`;
+            unsavedIndicator.className =
+              "text-[11px] text-stone-400 flex items-center gap-1";
+          }
         }
-      }
 
-      // --- フィルタリング処理 ---
-      function getFilteredSongs() {
-        const keyword = searchInput.value.trim().toLowerCase();
-        const artist = artistFilter.value;
-        const inst = instrumentFilter.value;
-        const status = statusFilter.value;
+        // --- フィルタリング処理 ---
+        function getFilteredSongs() {
+          const keyword = searchInput.value.trim().toLowerCase();
+          const artist = artistFilter.value;
+          const inst = instrumentFilter.value;
+          const status = statusFilter.value;
 
-        return songs.filter(song => {
-          // キーワード検索
-          if (keyword) {
-            const matchTitle = song.title.toLowerCase().includes(keyword);
-            const matchArtist = song.artist.toLowerCase().includes(keyword);
-            if (!matchTitle && !matchArtist) return false;
-          }
-          // アーティスト絞り込み
-          if (artist && song.artist !== artist) {
-            return false;
-          }
-          // 楽器絞り込み
-          if (inst === 'guitar' && !song.guitar) return false;
-          if (inst === 'piano' && !song.piano) return false;
-          if (inst === 'both' && !(song.guitar && song.piano)) return false;
+          return songs.filter((song) => {
+            // キーワード検索
+            if (keyword) {
+              const matchTitle = song.title.toLowerCase().includes(keyword);
+              const matchArtist = song.artist.toLowerCase().includes(keyword);
+              if (!matchTitle && !matchArtist) return false;
+            }
+            // アーティスト絞り込み
+            if (artist && song.artist !== artist) {
+              return false;
+            }
+            // 楽器絞り込み
+            if (inst === "guitar" && !song.guitar) return false;
+            if (inst === "piano" && !song.piano) return false;
+            if (inst === "both" && !(song.guitar && song.piano)) return false;
 
-          // ステータス絞り込み
-          if (status === 'unrecorded' && song.recorded) return false;
-          if (status === 'recorded' && !song.recorded) return false;
-          if (status === 'edited' && !song.edited) return false;
-          if (status === 'published' && !song.published) return false;
+            // ステータス絞り込み
+            if (status === "unrecorded" && song.recorded) return false;
+            if (status === "recorded" && !song.recorded) return false;
+            if (status === "edited" && !song.edited) return false;
+            if (status === "published" && !song.published) return false;
 
-          return true;
-        });
-      }
-
-      // --- 画面全体を再描画 ---
-      function renderAll() {
-        updateArtistDropdown();
-        const filtered = getFilteredSongs();
-
-        totalCountEl.textContent = songs.length;
-        filteredCountEl.textContent = filtered.length;
-
-        // 検索クリアボタンの表示制御
-        clearSearchBtn.classList.toggle('hidden', searchInput.value.length === 0);
-
-        // 選択バッジ更新
-        updateSelectionUI(filtered);
-
-        // リスト描画
-        songListEl.innerHTML = '';
-        if (filtered.length === 0) {
-          emptyStateEl.classList.remove('hidden');
-        } else {
-          emptyStateEl.classList.add('hidden');
-          const fragment = document.createDocumentFragment();
-          filtered.forEach(song => {
-            fragment.appendChild(createSongCard(song));
+            return true;
           });
-          songListEl.appendChild(fragment);
-        }
-      }
-
-      // アーティスト一覧のプルダウン＆入力候補を更新
-      function updateArtistDropdown() {
-        const currentSelected = artistFilter.value;
-        const artists = Array.from(new Set(songs.map(s => s.artist.trim()).filter(Boolean)))
-          .sort((a, b) => a.localeCompare(b, 'ja'));
-
-        artistFilter.innerHTML = '<option value="">すべてのアーティスト</option>';
-        const datalist = document.getElementById('artistSuggestions');
-        datalist.innerHTML = '';
-
-        artists.forEach(artist => {
-          const opt = document.createElement('option');
-          opt.value = artist;
-          opt.textContent = artist;
-          artistFilter.appendChild(opt);
-
-          const dataOpt = document.createElement('option');
-          dataOpt.value = artist;
-          datalist.appendChild(dataOpt);
-        });
-
-        // 以前選択していたアーティストがまだ存在すれば維持
-        if (artists.includes(currentSelected)) {
-          artistFilter.value = currentSelected;
-        }
-      }
-
-      // 選択状態のUI更新
-      function updateSelectionUI(filteredSongs) {
-        // 削除された曲IDをクリーンアップ
-        const existingIds = new Set(songs.map(s => s.id));
-        for (const id of selectedIds) {
-          if (!existingIds.has(id)) selectedIds.delete(id);
         }
 
-        if (selectedIds.size > 0) {
-          selectedCountBadge.textContent = `${selectedIds.size}曲選択中`;
-          selectedCountBadge.classList.remove('hidden');
-        } else {
-          selectedCountBadge.classList.add('hidden');
+        // --- 画面全体を再描画 ---
+        function renderAll() {
+          updateArtistDropdown();
+          const filtered = getFilteredSongs();
+
+          totalCountEl.textContent = songs.length;
+          filteredCountEl.textContent = filtered.length;
+
+          // 検索クリアボタンの表示制御
+          clearSearchBtn.classList.toggle(
+            "hidden",
+            searchInput.value.length === 0,
+          );
+
+          // 選択バッジ更新
+          updateSelectionUI(filtered);
+
+          // リスト描画
+          songListEl.innerHTML = "";
+          if (filtered.length === 0) {
+            emptyStateEl.classList.remove("hidden");
+          } else {
+            emptyStateEl.classList.add("hidden");
+            const fragment = document.createDocumentFragment();
+            filtered.forEach((song) => {
+              fragment.appendChild(createSongCard(song));
+            });
+            songListEl.appendChild(fragment);
+          }
         }
 
-        const allFilteredSelected = filteredSongs.length > 0 && filteredSongs.every(s => selectedIds.has(s.id));
-        toggleSelectAllText.textContent = allFilteredSelected ? '表示中の選択を解除' : '表示中をすべて選択';
-      }
+        // アーティスト一覧のプルダウン＆入力候補を更新
+        function updateArtistDropdown() {
+          const currentSelected = artistFilter.value;
+          const artists = Array.from(
+            new Set(songs.map((s) => s.artist.trim()).filter(Boolean)),
+          ).sort((a, b) => a.localeCompare(b, "ja"));
 
-      // --- 曲カードのDOM生成 ---
-      function createSongCard(song) {
-        const isChecked = selectedIds.has(song.id);
-        const card = document.createElement('article');
-        card.className = `bg-white rounded-2xl p-4 border transition shadow-2xs ${
-          isChecked ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/20' : 'border-stone-200'
-        }`;
+          artistFilter.innerHTML =
+            '<option value="">すべてのアーティスト</option>';
+          const datalist = document.getElementById("artistSuggestions");
+          datalist.innerHTML = "";
 
-        // キー表示テキスト
-        const keyLabel = formatKey(song.key);
-        const keyBadgeClass = song.key === 0
-          ? 'bg-stone-100 text-stone-700'
-          : song.key > 0
-            ? 'bg-rose-50 text-rose-700 border border-rose-200'
-            : 'bg-sky-50 text-sky-700 border border-sky-200';
+          artists.forEach((artist) => {
+            const opt = document.createElement("option");
+            opt.value = artist;
+            opt.textContent = artist;
+            artistFilter.appendChild(opt);
 
-        // 楽器バッジHTML
-        let instHtml = '';
-        if (song.guitar) {
-          instHtml += `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100/80 text-amber-900"><i class="fa-solid fa-guitar"></i>ギター</span>`;
-        }
-        if (song.piano) {
-          instHtml += `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-100/80 text-indigo-900"><i class="fa-solid fa-music"></i>ピアノ</span>`;
-        }
-        if (!song.guitar && !song.piano) {
-          instHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-stone-100 text-stone-400">楽器未設定</span>`;
+            const dataOpt = document.createElement("option");
+            dataOpt.value = artist;
+            datalist.appendChild(dataOpt);
+          });
+
+          // 以前選択していたアーティストがまだ存在すれば維持
+          if (artists.includes(currentSelected)) {
+            artistFilter.value = currentSelected;
+          }
         }
 
-        card.innerHTML = `
+        // 選択状態のUI更新
+        function updateSelectionUI(filteredSongs) {
+          // 削除された曲IDをクリーンアップ
+          const existingIds = new Set(songs.map((s) => s.id));
+          for (const id of selectedIds) {
+            if (!existingIds.has(id)) selectedIds.delete(id);
+          }
+
+          if (selectedIds.size > 0) {
+            selectedCountBadge.textContent = `${selectedIds.size}曲選択中`;
+            selectedCountBadge.classList.remove("hidden");
+          } else {
+            selectedCountBadge.classList.add("hidden");
+          }
+
+          const allFilteredSelected =
+            filteredSongs.length > 0 &&
+            filteredSongs.every((s) => selectedIds.has(s.id));
+          toggleSelectAllText.textContent = allFilteredSelected
+            ? "表示中の選択を解除"
+            : "表示中をすべて選択";
+        }
+
+        // --- 曲カードのDOM生成 ---
+        function createSongCard(song) {
+          const isChecked = selectedIds.has(song.id);
+          const card = document.createElement("article");
+          card.className = `bg-white rounded-2xl p-4 border transition shadow-2xs ${
+            isChecked
+              ? "border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/20"
+              : "border-stone-200"
+          }`;
+
+          // キー表示テキスト
+          const keyLabel = formatKey(song.key);
+          const keyBadgeClass =
+            song.key === 0
+              ? "bg-stone-100 text-stone-700"
+              : song.key > 0
+                ? "bg-rose-50 text-rose-700 border border-rose-200"
+                : "bg-sky-50 text-sky-700 border border-sky-200";
+
+          // 楽器バッジHTML
+          let instHtml = "";
+          if (song.guitar) {
+            instHtml += `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100/80 text-amber-900"><i class="fa-solid fa-guitar"></i>ギター</span>`;
+          }
+          if (song.piano) {
+            instHtml += `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-100/80 text-indigo-900"><i class="fa-solid fa-music"></i>ピアノ</span>`;
+          }
+          if (!song.guitar && !song.piano) {
+            instHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-stone-100 text-stone-400">楽器未設定</span>`;
+          }
+
+          card.innerHTML = `
           <div class="flex items-start gap-3">
             <!-- PDF印刷用選択チェックボックス -->
             <label class="pt-0.5 cursor-pointer flex items-center justify-center p-1 -m-1">
-              <input type="checkbox" data-action="select" data-id="${song.id}" ${isChecked ? 'checked' : ''}
+              <input type="checkbox" data-action="select" data-id="${song.id}" ${isChecked ? "checked" : ""}
                 class="w-5 h-5 rounded-md accent-amber-600 cursor-pointer">
             </label>
 
@@ -838,7 +1204,9 @@
                 </div>
               </div>
 
-              ${song.memo ? `<p class="text-[11px] text-stone-500 mt-2 bg-stone-50 px-2.5 py-1 rounded-lg truncate"><i class="fa-regular fa-note-sticky mr-1 text-stone-400"></i>${escapeHtml(song.memo)}</p>` : ''}
+              ${chordLinkHtml(song.chordUrl)}
+
+              ${song.memo ? `<p class="text-[11px] text-stone-500 mt-2 bg-stone-50 px-2.5 py-1 rounded-lg truncate"><i class="fa-regular fa-note-sticky mr-1 text-stone-400"></i>${escapeHtml(song.memo)}</p>` : ""}
 
               <!-- 下段: キー直接変更 & ステータス直接トグル -->
               <div class="mt-3 pt-2.5 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2">
@@ -862,24 +1230,24 @@
                   <button type="button" data-action="toggle-recorded" data-id="${song.id}"
                     class="px-2 py-1 rounded-lg text-[11px] font-bold border transition ${
                       song.recorded
-                        ? 'bg-sky-50 border-sky-300 text-sky-800'
-                        : 'bg-white border-stone-200 text-stone-400 hover:bg-stone-50'
+                        ? "bg-sky-50 border-sky-300 text-sky-800"
+                        : "bg-white border-stone-200 text-stone-400 hover:bg-stone-50"
                     }">
                     <i class="fa-solid fa-video mr-0.5"></i>録画
                   </button>
                   <button type="button" data-action="toggle-edited" data-id="${song.id}"
                     class="px-2 py-1 rounded-lg text-[11px] font-bold border transition ${
                       song.edited
-                        ? 'bg-purple-50 border-purple-300 text-purple-800'
-                        : 'bg-white border-stone-200 text-stone-400 hover:bg-stone-50'
+                        ? "bg-purple-50 border-purple-300 text-purple-800"
+                        : "bg-white border-stone-200 text-stone-400 hover:bg-stone-50"
                     }">
                     <i class="fa-solid fa-scissors mr-0.5"></i>編集
                   </button>
                   <button type="button" data-action="toggle-published" data-id="${song.id}"
                     class="px-2 py-1 rounded-lg text-[11px] font-bold border transition ${
                       song.published
-                        ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                        : 'bg-white border-stone-200 text-stone-400 hover:bg-stone-50'
+                        ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                        : "bg-white border-stone-200 text-stone-400 hover:bg-stone-50"
                     }">
                     <i class="fa-brands fa-youtube mr-0.5"></i>公開
                   </button>
@@ -889,324 +1257,543 @@
           </div>
         `;
 
-        return card;
-      }
+          return card;
+        }
 
-      // キー数値のフォーマット
-      function formatKey(k) {
-        const num = Number(k) || 0;
-        if (num === 0) return '原曲 (0)';
-        return num > 0 ? `キー +${num}` : `キー ${num}`;
-      }
+        // キー数値のフォーマット
+        function formatKey(k) {
+          const num = Number(k) || 0;
+          if (num === 0) return "原曲 (0)";
+          return num > 0 ? `キー +${num}` : `キー ${num}`;
+        }
 
-      // 星表示（コンパクト）
-      function renderStars(level) {
-        const lv = Math.min(5, Math.max(1, Number(level) || 1));
-        return '★'.repeat(lv) + '<span class="text-stone-300">' + '★'.repeat(5 - lv) + '</span>';
-      }
+        // 星表示（コンパクト）
+        function renderStars(level) {
+          const lv = Math.min(5, Math.max(1, Number(level) || 1));
+          return (
+            "★".repeat(lv) +
+            '<span class="text-stone-300">' +
+            "★".repeat(5 - lv) +
+            "</span>"
+          );
+        }
 
-      // HTMLエスケープ
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
+        // コード譜リンク：http/https のみ許可
+        function safeUrl(u) {
+          try {
+            const x = new URL(String(u || "").trim());
+            return x.protocol === "http:" || x.protocol === "https:"
+              ? x.href
+              : "";
+          } catch (e) {
+            return "";
+          }
+        }
 
-      // --- モーダル内の5段階評価ボタン生成 ---
-      function buildRatingButtons() {
-        const vocalGroup = document.getElementById('vocalRatingGroup');
-        const playGroup = document.getElementById('playRatingGroup');
+        function chordLinkHtml(u) {
+          const href = safeUrl(u);
+          if (!href) return "";
+          const host = new URL(href).hostname.replace(/^www\./, "");
+          return `<div class="mt-2"><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 max-w-full text-[11px] font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-2.5 py-1 rounded-lg transition">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          <span class="truncate">コード譜を開く（${escapeHtml(host)}）</span></a></div>`;
+        }
 
-        vocalGroup.innerHTML = '';
-        playGroup.innerHTML = '';
+        // HTMLエスケープ
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
 
-        for (let i = 1; i <= 5; i++) {
-          const vBtn = document.createElement('button');
-          vBtn.type = 'button';
-          vBtn.dataset.level = i;
-          vBtn.textContent = i;
-          vBtn.className = 'vocal-lv-btn flex-1 h-9 rounded-lg font-bold text-xs border transition';
-          vBtn.addEventListener('click', () => {
-            formState.vocalLevel = i;
-            updateRatingUI();
+        // --- モーダル内の5段階評価ボタン生成 ---
+        function buildRatingButtons() {
+          const vocalGroup = document.getElementById("vocalRatingGroup");
+          const playGroup = document.getElementById("playRatingGroup");
+
+          vocalGroup.innerHTML = "";
+          playGroup.innerHTML = "";
+
+          for (let i = 1; i <= 5; i++) {
+            const vBtn = document.createElement("button");
+            vBtn.type = "button";
+            vBtn.dataset.level = i;
+            vBtn.textContent = i;
+            vBtn.className =
+              "vocal-lv-btn flex-1 h-9 rounded-lg font-bold text-xs border transition";
+            vBtn.addEventListener("click", () => {
+              formState.vocalLevel = i;
+              updateRatingUI();
+            });
+            vocalGroup.appendChild(vBtn);
+
+            const pBtn = document.createElement("button");
+            pBtn.type = "button";
+            pBtn.dataset.level = i;
+            pBtn.textContent = i;
+            pBtn.className =
+              "play-lv-btn flex-1 h-9 rounded-lg font-bold text-xs border transition";
+            pBtn.addEventListener("click", () => {
+              formState.playLevel = i;
+              updateRatingUI();
+            });
+            playGroup.appendChild(pBtn);
+          }
+        }
+
+        function updateRatingUI() {
+          document.getElementById("vocalLevelText").textContent =
+            `Lv.${formState.vocalLevel}`;
+          document.querySelectorAll(".vocal-lv-btn").forEach((btn) => {
+            const lv = Number(btn.dataset.level);
+            if (lv <= formState.vocalLevel) {
+              btn.className =
+                "vocal-lv-btn flex-1 h-9 rounded-lg font-bold text-xs border border-rose-500 bg-rose-500 text-white transition";
+            } else {
+              btn.className =
+                "vocal-lv-btn flex-1 h-9 rounded-lg font-bold text-xs border border-stone-200 bg-white text-stone-500 transition";
+            }
           });
-          vocalGroup.appendChild(vBtn);
 
-          const pBtn = document.createElement('button');
-          pBtn.type = 'button';
-          pBtn.dataset.level = i;
-          pBtn.textContent = i;
-          pBtn.className = 'play-lv-btn flex-1 h-9 rounded-lg font-bold text-xs border transition';
-          pBtn.addEventListener('click', () => {
-            formState.playLevel = i;
-            updateRatingUI();
+          document.getElementById("playLevelText").textContent =
+            `Lv.${formState.playLevel}`;
+          document.querySelectorAll(".play-lv-btn").forEach((btn) => {
+            const lv = Number(btn.dataset.level);
+            if (lv <= formState.playLevel) {
+              btn.className =
+                "play-lv-btn flex-1 h-9 rounded-lg font-bold text-xs border border-amber-600 bg-amber-600 text-white transition";
+            } else {
+              btn.className =
+                "play-lv-btn flex-1 h-9 rounded-lg font-bold text-xs border border-stone-200 bg-white text-stone-500 transition";
+            }
           });
-          playGroup.appendChild(pBtn);
         }
-      }
 
-      function updateRatingUI() {
-        document.getElementById('vocalLevelText').textContent = `Lv.${formState.vocalLevel}`;
-        document.querySelectorAll('.vocal-lv-btn').forEach(btn => {
-          const lv = Number(btn.dataset.level);
-          if (lv <= formState.vocalLevel) {
-            btn.className = 'vocal-lv-btn flex-1 h-9 rounded-lg font-bold text-xs border border-rose-500 bg-rose-500 text-white transition';
+        function updateModalKeyUI() {
+          document.getElementById("modalKeyDisplay").textContent = formatKey(
+            formState.key,
+          );
+        }
+
+        // --- 曲の追加・編集モーダル操作 ---
+        function openSongModal(song = null) {
+          const modal = document.getElementById("songModal");
+          const titleEl = document.getElementById("songModalTitle");
+          const deleteBtn = document.getElementById("deleteSongBtn");
+
+          if (song) {
+            titleEl.textContent = "曲情報を編集";
+            document.getElementById("songId").value = song.id;
+            document.getElementById("songTitleInput").value = song.title;
+            document.getElementById("songArtistInput").value = song.artist;
+            document.getElementById("instGuitar").checked = !!song.guitar;
+            document.getElementById("instPiano").checked = !!song.piano;
+            formState.key = Number(song.key) || 0;
+            formState.vocalLevel = Number(song.vocalLevel) || 3;
+            formState.playLevel = Number(song.playLevel) || 3;
+            document.getElementById("statusRecorded").checked = !!song.recorded;
+            document.getElementById("statusEdited").checked = !!song.edited;
+            document.getElementById("statusPublished").checked =
+              !!song.published;
+            document.getElementById("songChordUrlInput").value =
+              song.chordUrl || "";
+            document.getElementById("songMemoInput").value = song.memo || "";
+            deleteBtn.classList.remove("hidden");
           } else {
-            btn.className = 'vocal-lv-btn flex-1 h-9 rounded-lg font-bold text-xs border border-stone-200 bg-white text-stone-500 transition';
+            titleEl.textContent = "新しい曲を追加";
+            document.getElementById("songForm").reset();
+            document.getElementById("songId").value = "";
+            // 現在アーティストで絞り込み中なら初期値としてセット
+            if (artistFilter.value) {
+              document.getElementById("songArtistInput").value =
+                artistFilter.value;
+            }
+            formState.key = 0;
+            formState.vocalLevel = 3;
+            formState.playLevel = 3;
+            deleteBtn.classList.add("hidden");
           }
-        });
 
-        document.getElementById('playLevelText').textContent = `Lv.${formState.playLevel}`;
-        document.querySelectorAll('.play-lv-btn').forEach(btn => {
-          const lv = Number(btn.dataset.level);
-          if (lv <= formState.playLevel) {
-            btn.className = 'play-lv-btn flex-1 h-9 rounded-lg font-bold text-xs border border-amber-600 bg-amber-600 text-white transition';
+          updateModalKeyUI();
+          updateRatingUI();
+          modal.classList.remove("hidden");
+        }
+
+        function closeSongModal() {
+          document.getElementById("songModal").classList.add("hidden");
+        }
+
+        // --- PDF出力モーダル操作 ---
+        function openPdfModal() {
+          const filtered = getFilteredSongs();
+          const selectedSongs = songs.filter((s) => selectedIds.has(s.id));
+
+          document.getElementById("pdfFilteredCount").textContent =
+            `${filtered.length}曲`;
+          document.getElementById("pdfSelectedCount").textContent =
+            `${selectedSongs.length}曲`;
+          document.getElementById("pdfAllCount").textContent =
+            `${songs.length}曲`;
+
+          // 現在の絞り込み状況の説明文
+          const currentArtist = artistFilter.value;
+          const descParts = [];
+          if (currentArtist) descParts.push(`アーティスト: ${currentArtist}`);
+          if (instrumentFilter.value) {
+            const map = {
+              guitar: "ギター",
+              piano: "ピアノ",
+              both: "ギター&ピアノ",
+            };
+            descParts.push(map[instrumentFilter.value]);
+          }
+          if (statusFilter.value) {
+            const map = {
+              unrecorded: "未録画",
+              recorded: "録画済",
+              edited: "編集済",
+              published: "公開済",
+            };
+            descParts.push(map[statusFilter.value]);
+          }
+          if (searchInput.value.trim()) {
+            descParts.push(`検索: "${searchInput.value.trim()}"`);
+          }
+          document.getElementById("pdfFilteredDesc").textContent =
+            descParts.length > 0
+              ? descParts.join(" / ")
+              : "絞り込みなし（全曲）";
+
+          // デフォルト範囲とデフォルト題名の決定ルール
+          // ・チェックを入れた曲がある場合は「チェックを入れた曲のみ」を初期選択（題名は空欄）
+          // ・そうでない場合は「現在絞り込み中の曲」を初期選択し、アーティスト絞り込み中ならアーティスト名を題名にセット
+          const radios = document.querySelectorAll('input[name="pdfScope"]');
+          const titleInput = document.getElementById("pdfTitleInput");
+
+          if (selectedSongs.length > 0) {
+            radios.forEach((r) => (r.checked = r.value === "selected"));
+            titleInput.value = "";
           } else {
-            btn.className = 'play-lv-btn flex-1 h-9 rounded-lg font-bold text-xs border border-stone-200 bg-white text-stone-500 transition';
+            radios.forEach((r) => (r.checked = r.value === "filtered"));
+            titleInput.value = currentArtist ? currentArtist : "";
           }
-        });
-      }
 
-      function updateModalKeyUI() {
-        document.getElementById('modalKeyDisplay').textContent = formatKey(formState.key);
-      }
+          document.getElementById("pdfModal").classList.remove("hidden");
+        }
 
-      // --- 曲の追加・編集モーダル操作 ---
-      function openSongModal(song = null) {
-        const modal = document.getElementById('songModal');
-        const titleEl = document.getElementById('songModalTitle');
-        const deleteBtn = document.getElementById('deleteSongBtn');
+        function closePdfModal() {
+          document.getElementById("pdfModal").classList.add("hidden");
+        }
 
-        if (song) {
-          titleEl.textContent = '曲情報を編集';
-          document.getElementById('songId').value = song.id;
-          document.getElementById('songTitleInput').value = song.title;
-          document.getElementById('songArtistInput').value = song.artist;
-          document.getElementById('instGuitar').checked = !!song.guitar;
-          document.getElementById('instPiano').checked = !!song.piano;
-          formState.key = Number(song.key) || 0;
-          formState.vocalLevel = Number(song.vocalLevel) || 3;
-          formState.playLevel = Number(song.playLevel) || 3;
-          document.getElementById('statusRecorded').checked = !!song.recorded;
-          document.getElementById('statusEdited').checked = !!song.edited;
-          document.getElementById('statusPublished').checked = !!song.published;
-          document.getElementById('songMemoInput').value = song.memo || '';
-          deleteBtn.classList.remove('hidden');
-        } else {
-          titleEl.textContent = '新しい曲を追加';
-          document.getElementById('songForm').reset();
-          document.getElementById('songId').value = '';
-          // 現在アーティストで絞り込み中なら初期値としてセット
-          if (artistFilter.value) {
-            document.getElementById('songArtistInput').value = artistFilter.value;
+        // ラジオボタン切り替え時の題名デフォルト自動制御
+        function handlePdfScopeChange(scope) {
+          const titleInput = document.getElementById("pdfTitleInput");
+          if (scope === "filtered") {
+            // アーティスト絞り込み中であればアーティスト名をデフォルト設定
+            titleInput.value = artistFilter.value ? artistFilter.value : "";
+          } else if (scope === "selected") {
+            // 自分で選択したものはデフォルト無入力
+            titleInput.value = "";
+          } else if (scope === "all") {
+            // 全曲もデフォルト無入力
+            titleInput.value = "";
           }
-          formState.key = 0;
-          formState.vocalLevel = 3;
-          formState.playLevel = 3;
-          deleteBtn.classList.add('hidden');
         }
 
-        updateModalKeyUI();
-        updateRatingUI();
-        modal.classList.remove('hidden');
-      }
+        // 印刷・PDFデータの構築とwindow.print()実行
+        function executePrint() {
+          const scope =
+            document.querySelector('input[name="pdfScope"]:checked')?.value ||
+            "filtered";
+          let targetSongs = [];
 
-      function closeSongModal() {
-        document.getElementById('songModal').classList.add('hidden');
-      }
+          if (scope === "filtered") {
+            targetSongs = getFilteredSongs();
+          } else if (scope === "selected") {
+            targetSongs = songs.filter((s) => selectedIds.has(s.id));
+          } else {
+            targetSongs = [...songs];
+          }
 
-      // --- PDF出力モーダル操作 ---
-      function openPdfModal() {
-        const filtered = getFilteredSongs();
-        const selectedSongs = songs.filter(s => selectedIds.has(s.id));
+          if (targetSongs.length === 0) {
+            showToast("出力対象の曲が0曲です");
+            return;
+          }
 
-        document.getElementById('pdfFilteredCount').textContent = `${filtered.length}曲`;
-        document.getElementById('pdfSelectedCount').textContent = `${selectedSongs.length}曲`;
-        document.getElementById('pdfAllCount').textContent = `${songs.length}曲`;
+          // 題名設定（空欄の場合は要素を非表示にしてスッキリさせる）
+          const docTitle = document
+            .getElementById("pdfTitleInput")
+            .value.trim();
+          const printDocTitleEl = document.getElementById("printDocTitle");
+          if (docTitle) {
+            printDocTitleEl.textContent = docTitle;
+            printDocTitleEl.classList.remove("hidden");
+          } else {
+            printDocTitleEl.textContent = "";
+            printDocTitleEl.classList.add("hidden");
+          }
 
-        // 現在の絞り込み状況の説明文
-        const currentArtist = artistFilter.value;
-        const descParts = [];
-        if (currentArtist) descParts.push(`アーティスト: ${currentArtist}`);
-        if (instrumentFilter.value) {
-          const map = { guitar: 'ギター', piano: 'ピアノ', both: 'ギター&ピアノ' };
-          descParts.push(map[instrumentFilter.value]);
-        }
-        if (statusFilter.value) {
-          const map = { unrecorded: '未録画', recorded: '録画済', edited: '編集済', published: '公開済' };
-          descParts.push(map[statusFilter.value]);
-        }
-        if (searchInput.value.trim()) {
-          descParts.push(`検索: "${searchInput.value.trim()}"`);
-        }
-        document.getElementById('pdfFilteredDesc').textContent = descParts.length > 0 ? descParts.join(' / ') : '絞り込みなし（全曲）';
+          // 日付・曲数
+          const now = new Date();
+          document.getElementById("printDate").textContent =
+            `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")}`;
+          document.getElementById("printCount").textContent =
+            targetSongs.length;
 
-        // デフォルト範囲とデフォルト題名の決定ルール
-        // ・チェックを入れた曲がある場合は「チェックを入れた曲のみ」を初期選択（題名は空欄）
-        // ・そうでない場合は「現在絞り込み中の曲」を初期選択し、アーティスト絞り込み中ならアーティスト名を題名にセット
-        const radios = document.querySelectorAll('input[name="pdfScope"]');
-        const titleInput = document.getElementById('pdfTitleInput');
+          // テーブル行の生成
+          const tbody = document.getElementById("printTableBody");
+          tbody.innerHTML = "";
 
-        if (selectedSongs.length > 0) {
-          radios.forEach(r => r.checked = (r.value === 'selected'));
-          titleInput.value = '';
-        } else {
-          radios.forEach(r => r.checked = (r.value === 'filtered'));
-          titleInput.value = currentArtist ? currentArtist : '';
-        }
+          targetSongs.forEach((song) => {
+            const instList = [];
+            if (song.guitar) instList.push("ギター");
+            if (song.piano) instList.push("ピアノ");
 
-        document.getElementById('pdfModal').classList.remove('hidden');
-      }
+            const statusList = [];
+            if (song.recorded) statusList.push("録画");
+            if (song.edited) statusList.push("編集");
+            if (song.published) statusList.push("公開");
 
-      function closePdfModal() {
-        document.getElementById('pdfModal').classList.add('hidden');
-      }
-
-      // ラジオボタン切り替え時の題名デフォルト自動制御
-      function handlePdfScopeChange(scope) {
-        const titleInput = document.getElementById('pdfTitleInput');
-        if (scope === 'filtered') {
-          // アーティスト絞り込み中であればアーティスト名をデフォルト設定
-          titleInput.value = artistFilter.value ? artistFilter.value : '';
-        } else if (scope === 'selected') {
-          // 自分で選択したものはデフォルト無入力
-          titleInput.value = '';
-        } else if (scope === 'all') {
-          // 全曲もデフォルト無入力
-          titleInput.value = '';
-        }
-      }
-
-      // 印刷・PDFデータの構築とwindow.print()実行
-      function executePrint() {
-        const scope = document.querySelector('input[name="pdfScope"]:checked')?.value || 'filtered';
-        let targetSongs = [];
-
-        if (scope === 'filtered') {
-          targetSongs = getFilteredSongs();
-        } else if (scope === 'selected') {
-          targetSongs = songs.filter(s => selectedIds.has(s.id));
-        } else {
-          targetSongs = [...songs];
-        }
-
-        if (targetSongs.length === 0) {
-          showToast('出力対象の曲が0曲です');
-          return;
-        }
-
-        // 題名設定（空欄の場合は要素を非表示にしてスッキリさせる）
-        const docTitle = document.getElementById('pdfTitleInput').value.trim();
-        const printDocTitleEl = document.getElementById('printDocTitle');
-        if (docTitle) {
-          printDocTitleEl.textContent = docTitle;
-          printDocTitleEl.classList.remove('hidden');
-        } else {
-          printDocTitleEl.textContent = '';
-          printDocTitleEl.classList.add('hidden');
-        }
-
-        // 日付・曲数
-        const now = new Date();
-        document.getElementById('printDate').textContent = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
-        document.getElementById('printCount').textContent = targetSongs.length;
-
-        // テーブル行の生成
-        const tbody = document.getElementById('printTableBody');
-        tbody.innerHTML = '';
-
-        targetSongs.forEach(song => {
-          const instList = [];
-          if (song.guitar) instList.push('ギター');
-          if (song.piano) instList.push('ピアノ');
-
-          const statusList = [];
-          if (song.recorded) statusList.push('録画');
-          if (song.edited) statusList.push('編集');
-          if (song.published) statusList.push('公開');
-
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
             <td style="font-weight: bold;">${escapeHtml(song.title)}</td>
             <td>${escapeHtml(song.artist)}</td>
-            <td>${instList.length > 0 ? instList.join(' / ') : '-'}</td>
-            <td style="text-align: center; font-weight: bold;">${song.key === 0 ? '0' : (song.key > 0 ? '+' + song.key : song.key)}</td>
+            <td>${instList.length > 0 ? instList.join(" / ") : "-"}</td>
+            <td style="text-align: center; font-weight: bold;">${song.key === 0 ? "0" : song.key > 0 ? "+" + song.key : song.key}</td>
             <td style="text-align: center;">歌${song.vocalLevel} / 弾${song.playLevel}</td>
-            <td style="text-align: center; font-size: 9pt;">${statusList.length > 0 ? statusList.join('・') : '未着手'}</td>
-            <td style="font-size: 8.5pt;">${escapeHtml(song.memo || '')}</td>
+            <td style="text-align: center; font-size: 9pt;">${statusList.length > 0 ? statusList.join("・") : "未着手"}</td>
+            <td style="font-size: 8.5pt;">${escapeHtml(song.memo || "")}</td>
           `;
-          tbody.appendChild(tr);
-        });
+            tbody.appendChild(tr);
+          });
 
-        closePdfModal();
+          closePdfModal();
 
-        // モーダルが閉じてから印刷ダイアログを呼び出す
-        setTimeout(() => {
-          window.print();
-        }, 150);
-      }
+          // モーダルが閉じてから印刷ダイアログを呼び出す
+          setTimeout(() => {
+            window.print();
+          }, 150);
+        }
 
-      // --- JSONファイル保存・読込 ---
-      function exportToJsonFile() {
-        const exportData = {
-          appName: '弾き語りレパートリー管理',
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          songs: songs
-        };
+        // --- JSONファイル保存・読込（フォルダ固定 / File System Access API） ---
+        const SAVE_FILE_NAME = "hikigatari_repertoire.json";
+        const FS_SUPPORTED = typeof window.showDirectoryPicker === "function";
+        let dirHandle = null; // 選択済みの保存先フォルダ
 
-        const jsonStr = JSON.stringify(exportData, null, 2);
-        const blob = new Blob([jsonStr], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
+        // フォルダのハンドルをIndexedDBに保持（次回起動後も再利用するため）
+        function idbOpen() {
+          return new Promise((resolve, reject) => {
+            const req = indexedDB.open("hikigatari_fs", 1);
+            req.onupgradeneeded = () => req.result.createObjectStore("handles");
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        }
+        async function idbGet(key) {
+          const db = await idbOpen();
+          return new Promise((resolve, reject) => {
+            const req = db
+              .transaction("handles", "readonly")
+              .objectStore("handles")
+              .get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        }
+        async function idbSet(key, val) {
+          const db = await idbOpen();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction("handles", "readwrite");
+            tx.objectStore("handles").put(val, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        }
 
-        const now = new Date();
-        const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `hikigatari_list_${dateStr}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        async function restoreDirHandle() {
+          if (FS_SUPPORTED) {
+            try {
+              dirHandle = (await idbGet("dir")) || null;
+            } catch (e) {
+              dirHandle = null;
+            }
+          }
+          updateFolderUI();
+        }
 
-        hasUnsavedFileChanges = false;
-        updateUnsavedIndicator();
-        showToast('ファイルを保存しました');
-      }
+        function updateFolderUI() {
+          const status = document.getElementById("folderStatus");
+          const btn = document.getElementById("folderBtn");
+          if (!FS_SUPPORTED) {
+            status.textContent =
+              "このブラウザはフォルダ指定に未対応のため、「ファイル保存」はダウンロード保存になります。";
+            return;
+          }
+          btn.classList.remove("hidden");
+          status.textContent = dirHandle
+            ? `保存先フォルダ: ${dirHandle.name} ／ ファイル名: ${SAVE_FILE_NAME}`
+            : "保存先フォルダ: 未設定（右上のフォルダボタン、または初回の保存時に選択）";
+        }
 
-      function importFromJsonFile(file) {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (e) => {
+        async function chooseFolder() {
+          if (!FS_SUPPORTED) return false;
           try {
-            const parsed = JSON.parse(e.target.result);
+            const handle = await window.showDirectoryPicker({
+              id: "hikigatari-repertoire",
+              mode: "readwrite",
+            });
+            dirHandle = handle;
+            await idbSet("dir", handle);
+            updateFolderUI();
+            showToast(`保存先を「${handle.name}」に設定しました`);
+            return true;
+          } catch (e) {
+            if (e.name !== "AbortError")
+              showToast("フォルダを選択できませんでした");
+            return false;
+          }
+        }
+
+        async function ensurePermission(handle) {
+          const opts = { mode: "readwrite" };
+          if ((await handle.queryPermission(opts)) === "granted") return true;
+          return (await handle.requestPermission(opts)) === "granted";
+        }
+
+        function buildExportJson() {
+          return JSON.stringify(
+            {
+              appName: "弾き語りレパートリー管理",
+              version: 1,
+              exportedAt: new Date().toISOString(),
+              songs: songs,
+            },
+            null,
+            2,
+          );
+        }
+
+        function markSaved(msg) {
+          hasUnsavedFileChanges = false;
+          updateUnsavedIndicator();
+          showToast(msg);
+        }
+
+        // 従来のダウンロード保存（フォルダ指定に未対応の場合・失敗時の代替）
+        function downloadJson(jsonStr, msg) {
+          const blob = new Blob([jsonStr], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const now = new Date();
+          const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `hikigatari_list_${dateStr}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          markSaved(msg || "ファイルをダウンロードしました");
+        }
+
+        async function exportToJsonFile() {
+          const jsonStr = buildExportJson();
+          if (FS_SUPPORTED) {
+            try {
+              if (!dirHandle && !(await chooseFolder())) return;
+              if (!(await ensurePermission(dirHandle))) {
+                showToast("フォルダへのアクセスが許可されませんでした");
+                return;
+              }
+              const fileHandle = await dirHandle.getFileHandle(SAVE_FILE_NAME, {
+                create: true,
+              });
+              const writable = await fileHandle.createWritable();
+              await writable.write(jsonStr);
+              await writable.close(); // 同名ファイルがあれば上書きされる
+              markSaved(`「${dirHandle.name}」に上書き保存しました`);
+              return;
+            } catch (e) {
+              console.error("フォルダ保存エラー:", e);
+              downloadJson(
+                jsonStr,
+                "フォルダ保存に失敗したため、ダウンロードで保存しました",
+              );
+              return;
+            }
+          }
+          downloadJson(jsonStr);
+        }
+
+        // 保存先フォルダのファイルを1タップで読み込む
+        async function loadFromFolder() {
+          const fileInput = document.getElementById("fileInput");
+          if (!FS_SUPPORTED) {
+            fileInput.click();
+            return;
+          }
+          try {
+            if (!dirHandle && !(await chooseFolder())) return;
+            if (!(await ensurePermission(dirHandle))) {
+              showToast("フォルダへのアクセスが許可されませんでした");
+              return;
+            }
+            const fileHandle = await dirHandle.getFileHandle(SAVE_FILE_NAME);
+            const file = await fileHandle.getFile();
+            importFromText(await file.text());
+          } catch (e) {
+            if (e.name === "NotFoundError") {
+              showToast(
+                `「${dirHandle.name}」に ${SAVE_FILE_NAME} がありません。先に保存するか、下の「別のJSONファイルを選んで読み込む」を使ってください`,
+              );
+            } else {
+              console.error("フォルダ読込エラー:", e);
+              showToast("フォルダからの読み込みに失敗しました");
+            }
+          }
+        }
+
+        function importFromJsonFile(file) {
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (e) => importFromText(e.target.result);
+          reader.readAsText(file);
+        }
+
+        function importFromText(text) {
+          try {
+            const parsed = JSON.parse(text);
             const importedSongs = Array.isArray(parsed) ? parsed : parsed.songs;
 
             if (!Array.isArray(importedSongs)) {
-              throw new Error('不正なファイル形式です');
+              throw new Error("不正なファイル形式です");
             }
 
             // データ構造の正規化
             const normalized = importedSongs.map((item, idx) => ({
               id: item.id || `imported-${Date.now()}-${idx}`,
-              title: String(item.title || '無題の曲'),
-              artist: String(item.artist || '不明なアーティスト'),
+              title: String(item.title || "無題の曲"),
+              artist: String(item.artist || "不明なアーティスト"),
               guitar: Boolean(item.guitar),
               piano: Boolean(item.piano),
-              vocalLevel: Math.min(5, Math.max(1, Number(item.vocalLevel) || 3)),
+              vocalLevel: Math.min(
+                5,
+                Math.max(1, Number(item.vocalLevel) || 3),
+              ),
               playLevel: Math.min(5, Math.max(1, Number(item.playLevel) || 3)),
               key: Number(item.key) || 0,
               recorded: Boolean(item.recorded),
               edited: Boolean(item.edited),
               published: Boolean(item.published),
-              memo: String(item.memo || '')
+              chordUrl: safeUrl(item.chordUrl),
+              memo: String(item.memo || ""),
             }));
 
             showConfirm(
-              'ファイルの読み込み',
+              "ファイルの読み込み",
               `${normalized.length}曲のデータを読み込みます。現在表示中のリストは上書きされますがよろしいですか？`,
               () => {
                 songs = normalized;
@@ -1215,241 +1802,295 @@
                 saveToLocalStorage(false);
                 renderAll();
                 showToast(`${songs.length}曲を読み込みました`);
-              }
+              },
             );
           } catch (err) {
-            showToast('ファイルの読み込みに失敗しました（JSON形式を確認してください）');
+            showToast(
+              "ファイルの読み込みに失敗しました（JSON形式を確認してください）",
+            );
           }
-        };
-        reader.readAsText(file);
-      }
+        }
 
-      // --- カスタム確認ダイアログ & トースト ---
-      let confirmCallback = null;
-      function showConfirm(title, message, onOk) {
-        document.getElementById('confirmTitle').textContent = title;
-        document.getElementById('confirmMessage').textContent = message;
-        confirmCallback = onOk;
-        document.getElementById('confirmDialog').classList.remove('hidden');
-      }
+        // --- カスタム確認ダイアログ & トースト ---
+        let confirmCallback = null;
+        function showConfirm(title, message, onOk) {
+          document.getElementById("confirmTitle").textContent = title;
+          document.getElementById("confirmMessage").textContent = message;
+          confirmCallback = onOk;
+          document.getElementById("confirmDialog").classList.remove("hidden");
+        }
 
-      function closeConfirm() {
-        document.getElementById('confirmDialog').classList.add('hidden');
-        confirmCallback = null;
-      }
+        function closeConfirm() {
+          document.getElementById("confirmDialog").classList.add("hidden");
+          confirmCallback = null;
+        }
 
-      let toastTimer = null;
-      function showToast(msg) {
-        const toast = document.getElementById('toast');
-        toast.textContent = msg;
-        toast.classList.remove('opacity-0');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          toast.classList.add('opacity-0');
-        }, 2600);
-      }
+        let toastTimer = null;
+        function showToast(msg) {
+          const toast = document.getElementById("toast");
+          toast.textContent = msg;
+          toast.classList.remove("opacity-0");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toast.classList.add("opacity-0");
+          }, 2600);
+        }
 
-      // --- イベントリスナー登録 ---
-      function bindEvents() {
-        // 検索・フィルター
-        searchInput.addEventListener('input', renderAll);
-        clearSearchBtn.addEventListener('click', () => {
-          searchInput.value = '';
-          renderAll();
-        });
-        artistFilter.addEventListener('change', renderAll);
-        instrumentFilter.addEventListener('change', renderAll);
-        statusFilter.addEventListener('change', renderAll);
-
-        document.getElementById('resetFiltersBtn').addEventListener('click', () => {
-          searchInput.value = '';
-          artistFilter.value = '';
-          instrumentFilter.value = '';
-          statusFilter.value = '';
-          renderAll();
-        });
-
-        // 表示中すべて選択/解除
-        toggleSelectAllBtn.addEventListener('click', () => {
-          const filtered = getFilteredSongs();
-          if (filtered.length === 0) return;
-
-          const allSelected = filtered.every(s => selectedIds.has(s.id));
-          if (allSelected) {
-            filtered.forEach(s => selectedIds.delete(s.id));
-          } else {
-            filtered.forEach(s => selectedIds.add(s.id));
-          }
-          renderAll();
-        });
-
-        // 曲リスト内の各種ボタン（イベント委譲）
-        songListEl.addEventListener('click', (e) => {
-          const target = e.target.closest('[data-action]');
-          if (!target) return;
-
-          const action = target.dataset.action;
-          const id = target.dataset.id;
-          const song = songs.find(s => s.id === id);
-          if (!song) return;
-
-          if (action === 'edit') {
-            openSongModal(song);
-          } else if (action === 'key-minus') {
-            song.key = Math.max(-12, (Number(song.key) || 0) - 1);
-            saveToLocalStorage(true);
+        // --- イベントリスナー登録 ---
+        function bindEvents() {
+          // 検索・フィルター
+          searchInput.addEventListener("input", renderAll);
+          clearSearchBtn.addEventListener("click", () => {
+            searchInput.value = "";
             renderAll();
-          } else if (action === 'key-plus') {
-            song.key = Math.min(12, (Number(song.key) || 0) + 1);
-            saveToLocalStorage(true);
-            renderAll();
-          } else if (action === 'toggle-recorded') {
-            song.recorded = !song.recorded;
-            saveToLocalStorage(true);
-            renderAll();
-          } else if (action === 'toggle-edited') {
-            song.edited = !song.edited;
-            saveToLocalStorage(true);
-            renderAll();
-          } else if (action === 'toggle-published') {
-            song.published = !song.published;
-            saveToLocalStorage(true);
-            renderAll();
-          }
-        });
+          });
+          artistFilter.addEventListener("change", renderAll);
+          instrumentFilter.addEventListener("change", renderAll);
+          statusFilter.addEventListener("change", renderAll);
 
-        // チェックボックス選択変更
-        songListEl.addEventListener('change', (e) => {
-          if (e.target.dataset.action === 'select') {
-            const id = e.target.dataset.id;
-            if (e.target.checked) {
-              selectedIds.add(id);
+          document
+            .getElementById("resetFiltersBtn")
+            .addEventListener("click", () => {
+              searchInput.value = "";
+              artistFilter.value = "";
+              instrumentFilter.value = "";
+              statusFilter.value = "";
+              renderAll();
+            });
+
+          // 表示中すべて選択/解除
+          toggleSelectAllBtn.addEventListener("click", () => {
+            const filtered = getFilteredSongs();
+            if (filtered.length === 0) return;
+
+            const allSelected = filtered.every((s) => selectedIds.has(s.id));
+            if (allSelected) {
+              filtered.forEach((s) => selectedIds.delete(s.id));
             } else {
-              selectedIds.delete(id);
+              filtered.forEach((s) => selectedIds.add(s.id));
             }
             renderAll();
-          }
-        });
+          });
 
-        // 追加・編集モーダル開閉
-        document.getElementById('openAddModalBtn').addEventListener('click', () => openSongModal(null));
-        document.getElementById('closeSongModalBtn').addEventListener('click', closeSongModal);
-        document.getElementById('cancelSongModalBtn').addEventListener('click', closeSongModal);
+          // 曲リスト内の各種ボタン（イベント委譲）
+          songListEl.addEventListener("click", (e) => {
+            const target = e.target.closest("[data-action]");
+            if (!target) return;
 
-        // モーダル内キー増減
-        document.getElementById('modalKeyMinus').addEventListener('click', () => {
-          formState.key = Math.max(-12, formState.key - 1);
-          updateModalKeyUI();
-        });
-        document.getElementById('modalKeyPlus').addEventListener('click', () => {
-          formState.key = Math.min(12, formState.key + 1);
-          updateModalKeyUI();
-        });
+            const action = target.dataset.action;
+            const id = target.dataset.id;
+            const song = songs.find((s) => s.id === id);
+            if (!song) return;
 
-        // フォーム保存
-        document.getElementById('songForm').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const id = document.getElementById('songId').value;
-          const title = document.getElementById('songTitleInput').value.trim();
-          const artist = document.getElementById('songArtistInput').value.trim();
+            if (action === "edit") {
+              openSongModal(song);
+            } else if (action === "key-minus") {
+              song.key = Math.max(-12, (Number(song.key) || 0) - 1);
+              saveToLocalStorage(true);
+              renderAll();
+            } else if (action === "key-plus") {
+              song.key = Math.min(12, (Number(song.key) || 0) + 1);
+              saveToLocalStorage(true);
+              renderAll();
+            } else if (action === "toggle-recorded") {
+              song.recorded = !song.recorded;
+              saveToLocalStorage(true);
+              renderAll();
+            } else if (action === "toggle-edited") {
+              song.edited = !song.edited;
+              saveToLocalStorage(true);
+              renderAll();
+            } else if (action === "toggle-published") {
+              song.published = !song.published;
+              saveToLocalStorage(true);
+              renderAll();
+            }
+          });
 
-          if (!title || !artist) return;
+          // チェックボックス選択変更
+          songListEl.addEventListener("change", (e) => {
+            if (e.target.dataset.action === "select") {
+              const id = e.target.dataset.id;
+              if (e.target.checked) {
+                selectedIds.add(id);
+              } else {
+                selectedIds.delete(id);
+              }
+              renderAll();
+            }
+          });
 
-          const songData = {
-            id: id || `song-${Date.now()}`,
-            title,
-            artist,
-            guitar: document.getElementById('instGuitar').checked,
-            piano: document.getElementById('instPiano').checked,
-            vocalLevel: formState.vocalLevel,
-            playLevel: formState.playLevel,
-            key: formState.key,
-            recorded: document.getElementById('statusRecorded').checked,
-            edited: document.getElementById('statusEdited').checked,
-            published: document.getElementById('statusPublished').checked,
-            memo: document.getElementById('songMemoInput').value.trim()
-          };
+          // 追加・編集モーダル開閉
+          document
+            .getElementById("openAddModalBtn")
+            .addEventListener("click", () => openSongModal(null));
+          document
+            .getElementById("closeSongModalBtn")
+            .addEventListener("click", closeSongModal);
+          document
+            .getElementById("cancelSongModalBtn")
+            .addEventListener("click", closeSongModal);
 
-          if (id) {
-            const idx = songs.findIndex(s => s.id === id);
-            if (idx !== -1) songs[idx] = songData;
-            showToast('曲情報を更新しました');
-          } else {
-            songs.unshift(songData);
-            showToast('新しい曲を追加しました');
-          }
+          // モーダル内キー増減
+          document
+            .getElementById("modalKeyMinus")
+            .addEventListener("click", () => {
+              formState.key = Math.max(-12, formState.key - 1);
+              updateModalKeyUI();
+            });
+          document
+            .getElementById("modalKeyPlus")
+            .addEventListener("click", () => {
+              formState.key = Math.min(12, formState.key + 1);
+              updateModalKeyUI();
+            });
 
-          saveToLocalStorage(true);
-          closeSongModal();
-          renderAll();
-        });
+          // フォーム保存
+          document
+            .getElementById("songForm")
+            .addEventListener("submit", (e) => {
+              e.preventDefault();
+              const id = document.getElementById("songId").value;
+              const title = document
+                .getElementById("songTitleInput")
+                .value.trim();
+              const artist = document
+                .getElementById("songArtistInput")
+                .value.trim();
 
-        // 曲削除
-        document.getElementById('deleteSongBtn').addEventListener('click', () => {
-          const id = document.getElementById('songId').value;
-          const song = songs.find(s => s.id === id);
-          if (!song) return;
+              if (!title || !artist) return;
 
-          showConfirm(
-            '曲の削除',
-            `「${song.title}」をリストから削除しますか？`,
-            () => {
-              songs = songs.filter(s => s.id !== id);
-              selectedIds.delete(id);
+              const songData = {
+                id: id || `song-${Date.now()}`,
+                title,
+                artist,
+                guitar: document.getElementById("instGuitar").checked,
+                piano: document.getElementById("instPiano").checked,
+                vocalLevel: formState.vocalLevel,
+                playLevel: formState.playLevel,
+                key: formState.key,
+                recorded: document.getElementById("statusRecorded").checked,
+                edited: document.getElementById("statusEdited").checked,
+                published: document.getElementById("statusPublished").checked,
+                chordUrl: safeUrl(
+                  document.getElementById("songChordUrlInput").value,
+                ),
+                memo: document.getElementById("songMemoInput").value.trim(),
+              };
+
+              if (id) {
+                const idx = songs.findIndex((s) => s.id === id);
+                if (idx !== -1) songs[idx] = songData;
+                showToast("曲情報を更新しました");
+              } else {
+                songs.unshift(songData);
+                showToast("新しい曲を追加しました");
+              }
+
               saveToLocalStorage(true);
               closeSongModal();
               renderAll();
-              showToast('削除しました');
+            });
+
+          // 曲削除
+          document
+            .getElementById("deleteSongBtn")
+            .addEventListener("click", () => {
+              const id = document.getElementById("songId").value;
+              const song = songs.find((s) => s.id === id);
+              if (!song) return;
+
+              showConfirm(
+                "曲の削除",
+                `「${song.title}」をリストから削除しますか？`,
+                () => {
+                  songs = songs.filter((s) => s.id !== id);
+                  selectedIds.delete(id);
+                  saveToLocalStorage(true);
+                  closeSongModal();
+                  renderAll();
+                  showToast("削除しました");
+                },
+              );
+            });
+
+          // ファイル保存・読込
+          document
+            .getElementById("exportBtn")
+            .addEventListener("click", exportToJsonFile);
+          document
+            .getElementById("loadBtn")
+            .addEventListener("click", loadFromFolder);
+          document
+            .getElementById("folderBtn")
+            .addEventListener("click", chooseFolder);
+          document
+            .getElementById("pickOtherFileBtn")
+            .addEventListener("click", () =>
+              document.getElementById("fileInput").click(),
+            );
+          const fileInput = document.getElementById("fileInput");
+          fileInput.addEventListener("change", (e) => {
+            if (e.target.files && e.target.files[0]) {
+              importFromJsonFile(e.target.files[0]);
+              e.target.value = ""; // 同じファイルを再度選べるようにリセット
             }
-          );
-        });
+          });
 
-        // ファイル保存・読込
-        document.getElementById('exportBtn').addEventListener('click', exportToJsonFile);
-        const fileInput = document.getElementById('fileInput');
-        fileInput.addEventListener('change', (e) => {
-          if (e.target.files && e.target.files[0]) {
-            importFromJsonFile(e.target.files[0]);
-            e.target.value = ''; // 同じファイルを再度選べるようにリセット
-          }
-        });
+          // PDFモーダル関連
+          document
+            .getElementById("openPdfModalBtn")
+            .addEventListener("click", openPdfModal);
+          document
+            .getElementById("closePdfModalBtn")
+            .addEventListener("click", closePdfModal);
+          document
+            .getElementById("cancelPdfModalBtn")
+            .addEventListener("click", closePdfModal);
+          document
+            .getElementById("executePrintBtn")
+            .addEventListener("click", executePrint);
 
-        // PDFモーダル関連
-        document.getElementById('openPdfModalBtn').addEventListener('click', openPdfModal);
-        document.getElementById('closePdfModalBtn').addEventListener('click', closePdfModal);
-        document.getElementById('cancelPdfModalBtn').addEventListener('click', closePdfModal);
-        document.getElementById('executePrintBtn').addEventListener('click', executePrint);
+          document
+            .querySelectorAll('input[name="pdfScope"]')
+            .forEach((radio) => {
+              radio.addEventListener("change", (e) =>
+                handlePdfScopeChange(e.target.value),
+              );
+            });
 
-        document.querySelectorAll('input[name="pdfScope"]').forEach(radio => {
-          radio.addEventListener('change', (e) => handlePdfScopeChange(e.target.value));
-        });
+          // 全データ初期化
+          document
+            .getElementById("clearAllDataBtn")
+            .addEventListener("click", () => {
+              showConfirm(
+                "全データの初期化",
+                "登録されているすべての曲データを削除して空の状態にしますか？（必要に応じて先に「ファイル保存」を行ってください）",
+                () => {
+                  songs = [];
+                  selectedIds.clear();
+                  saveToLocalStorage(true);
+                  renderAll();
+                  showToast("すべてのデータを削除しました");
+                },
+              );
+            });
 
-        // 全データ初期化
-        document.getElementById('clearAllDataBtn').addEventListener('click', () => {
-          showConfirm(
-            '全データの初期化',
-            '登録されているすべての曲データを削除して空の状態にしますか？（必要に応じて先に「ファイル保存」を行ってください）',
-            () => {
-              songs = [];
-              selectedIds.clear();
-              saveToLocalStorage(true);
-              renderAll();
-              showToast('すべてのデータを削除しました');
-            }
-          );
-        });
+          // 確認ダイアログのボタン
+          document
+            .getElementById("confirmCancelBtn")
+            .addEventListener("click", closeConfirm);
+          document
+            .getElementById("confirmOkBtn")
+            .addEventListener("click", () => {
+              if (confirmCallback) confirmCallback();
+              closeConfirm();
+            });
+        }
 
-        // 確認ダイアログのボタン
-        document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
-        document.getElementById('confirmOkBtn').addEventListener('click', () => {
-          if (confirmCallback) confirmCallback();
-          closeConfirm();
-        });
-      }
-
-      // アプリ起動
-      init();
-    })();
-  </script>
-</body>
+        // アプリ起動
+        init();
+      })();
+    </script>
+  </body>
 </html>
